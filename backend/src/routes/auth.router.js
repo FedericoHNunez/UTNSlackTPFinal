@@ -215,16 +215,26 @@ authRouter.post('/login', authController.loginUser);
  *               code: INVALID_CREDENTIALS
  *               message: Credenciales inválidas. Verifica tus datos e inténtalo nuevamente.
  *       403:
- *         description: La cuenta existe pero el email aún no fue verificado.
+ *         description: La cuenta se encuentra desactivada o el email aún no fue verificado.
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorEnvelope'
- *             example:
- *               ok: false
- *               status: 403
- *               code: EMAIL_NOT_VERIFIED
- *               message: La cuenta aún no ha sido verificada. Revisa tu correo electrónico para activarla.
+ *             examples:
+ *               email_no_verificado:
+ *                 summary: Cuenta pendiente de verificación de email
+ *                 value:
+ *                   ok: false
+ *                   status: 403
+ *                   code: EMAIL_NOT_VERIFIED
+ *                   message: La cuenta aún no ha sido verificada. Revisa tu correo electrónico para activarla.
+ *               cuenta_inactiva:
+ *                 summary: Cuenta desactivada
+ *                 value:
+ *                   ok: false
+ *                   status: 403
+ *                   code: ACCOUNT_INACTIVE
+ *                   message: La cuenta no se encuentra activa. Por favor, vuelve a activarla.
  *       500:
  *         $ref: '#/components/responses/ServerError500'
  */
@@ -637,6 +647,21 @@ authRouter.get('/reactivate-account/:token_reactivate', authController.reactivat
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorEnvelope'
+ *             examples:
+ *               token_expirado:
+ *                 summary: Token expirado
+ *                 value:
+ *                   ok: false
+ *                   status: 401
+ *                   code: TOKEN_EXPIRED
+ *                   message: La sesión o el enlace ha expirado. Por favor, solicita uno nuevo o vuelve a iniciar sesión.
+ *               token_invalido:
+ *                 summary: Token inválido
+ *                 value:
+ *                   ok: false
+ *                   status: 401
+ *                   code: INVALID_TOKEN
+ *                   message: No autorizado. Las credenciales o el enlace proporcionado no son válidos.
  *       500:
  *         $ref: '#/components/responses/ServerError500'
  */

@@ -1,4 +1,10 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
 import swaggerJsdoc from 'swagger-jsdoc';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const routesGlob = path.join(__dirname, '../routes/*.js').replace(/\\/g, '/');
 
 // ───────────────────────────────────────────────────────────────
 // Helpers de esquema
@@ -27,7 +33,7 @@ const successEnvelope = (dataSchema) => ({
             },
             required: ['ok', 'status', 'message'],
         },
-        ...(dataSchema ? [{ properties: { data } }] : []),
+        ...(dataSchema ? [{ properties: { data: dataSchema } }] : []),
     ],
 });
 
@@ -165,6 +171,7 @@ const ChannelMessage = {
             ],
             description: 'Autor del mensaje, poblado con {_id, userName}.',
         },
+        active: { type: 'boolean', example: true },
         createdAt: { type: 'string', format: 'date-time' },
         updatedAt: { type: 'string', format: 'date-time' },
     },
@@ -204,6 +211,7 @@ const Invitation = {
     type: 'object',
     properties: {
         _id: objectId,
+        id_inviterUser: objectId,
         id_invitedUser: objectId,
         id_workspace: objectId,
         role: { type: 'string', enum: ['admin', 'user'], example: 'user' },
@@ -211,7 +219,7 @@ const Invitation = {
         createdAt: { type: 'string', format: 'date-time' },
         updatedAt: { type: 'string', format: 'date-time' },
     },
-    required: ['_id', 'id_invitedUser', 'id_workspace', 'role'],
+    required: ['_id', 'id_inviterUser', 'id_invitedUser', 'id_workspace', 'role'],
 };
 
 /** Mensaje directo (emisor y receptor poblados con {_id, userName}) */
@@ -228,7 +236,7 @@ const DirectMessage = {
                 },
                 objectId,
             ],
-            description: 'Usuario emisor (poblado en GET /directMessages/{user_id}).',
+            description: 'Usuario emisor (poblado en GET /workspaces/{workspace_id}/directMessages/{user_id}).',
         },
         id_receiver: {
             oneOf: [
@@ -238,8 +246,9 @@ const DirectMessage = {
                 },
                 objectId,
             ],
-            description: 'Usuario receptor (poblado en GET /directMessages/{user_id}).',
+            description: 'Usuario receptor (poblado en GET /workspaces/{workspace_id}/directMessages/{user_id}).',
         },
+        active: { type: 'boolean', example: true },
         createdAt: { type: 'string', format: 'date-time' },
         updatedAt: { type: 'string', format: 'date-time' },
     },
@@ -263,6 +272,68 @@ const Conversation = {
         lastMessageAt: { type: 'string', format: 'date-time' },
     },
     required: ['contact', 'lastMessage', 'lastMessageAt'],
+};
+
+/** Resultados de búsqueda global dentro de un workspace (GET /workspaces/{workspace_id}/search) */
+const WorkspaceSearchResults = {
+    type: 'object',
+    properties: {
+        channels: {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: {
+                    channel_id: objectId,
+                    channel_name: { type: 'string', example: 'general' },
+                    channel_description: { type: 'string', example: 'Conversaciones generales del equipo' },
+                },
+            },
+        },
+        members: {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: {
+                    user_id: objectId,
+                    userName: { type: 'string', example: 'maria_gomez' },
+                    email: { type: 'string', format: 'email', example: 'maria@example.com' },
+                    role: { type: 'string', enum: ['owner', 'admin', 'user'], example: 'user' },
+                },
+            },
+        },
+        channelMessages: {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: {
+                    message_id: objectId,
+                    content: { type: 'string', example: 'Reunión del equipo a las 15hs' },
+                    createdAt: { type: 'string', format: 'date-time' },
+                    channel_id: objectId,
+                    channel_name: { type: 'string', example: 'general' },
+                    author_id: objectId,
+                    author_name: { type: 'string', example: 'juan_perez' },
+                },
+            },
+        },
+        directMessages: {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: {
+                    message_id: objectId,
+                    content: { type: 'string', example: 'Te pasé el documento del TP' },
+                    createdAt: { type: 'string', format: 'date-time' },
+                    contact_id: objectId,
+                    contact_name: { type: 'string', example: 'maria_gomez' },
+                    author_id: objectId,
+                    author_name: { type: 'string', example: 'juan_perez' },
+                    is_own: { type: 'boolean', example: true },
+                },
+            },
+        },
+    },
+    required: ['channels', 'members', 'channelMessages', 'directMessages'],
 };
 
 /** Login exitoso: token JWT + usuario público */
@@ -452,6 +523,10 @@ const swaggerSpec = swaggerJsdoc({
         },
         servers: [
             {
+                url: '/api',
+                description: 'Servidor actual (relativo al host donde se sirve /api/docs)',
+            },
+            {
                 url: 'http://localhost:{port}/api',
                 description: 'Servidor local',
                 variables: {
@@ -515,6 +590,7 @@ const swaggerSpec = swaggerJsdoc({
                 UserFull,
                 Workspace,
                 WorkspaceSummary,
+                WorkspaceSearchResults,
                 Channel,
                 ChannelSummary,
                 ChannelMessage,
@@ -570,6 +646,15 @@ const swaggerSpec = swaggerJsdoc({
                     schema: { type: 'string', pattern: '^[0-9a-fA-F]{24}$' },
                     example: '65f1a2b3c4d5e6f7a8b9c0d6',
                 },
+                /** Path param: ID del mensaje directo */
+                DirectMessageId: {
+                    in: 'path',
+                    name: 'message_id',
+                    required: true,
+                    description: 'ID del mensaje directo (ObjectId de MongoDB).',
+                    schema: { type: 'string', pattern: '^[0-9a-fA-F]{24}$' },
+                    example: '65f1a2b3c4d5e6f7a8b9c0d9',
+                },
             },
             responses: {
                 Unauthorized401,
@@ -611,7 +696,7 @@ const swaggerSpec = swaggerJsdoc({
         },
     },
     // Los endpoints se documentan con comentarios JSDoc en src/routes/*.js
-    apis: ['./src/routes/*.js'],
+    apis: [routesGlob],
 });
 
 export default swaggerSpec;

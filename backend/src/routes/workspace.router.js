@@ -204,40 +204,12 @@ workspaceRouter.delete('/:workspace_id',
  *         content:
  *           application/json:
  *             schema:
- *               allOf:
- *                 - $ref: '#/components/schemas/SuccessEnvelope'
- *                 - type: object
- *                   properties:
- *                     data:
- *                       type: object
- *                       properties:
- *                         result:
- *                           type: object
- *                           properties:
- *                             deletedWorkspace:
- *                               $ref: '#/components/schemas/Workspace'
- *                             deletedMembers:
- *                               type: object
- *                               description: Resultado de deleteMany de las membresías.
- *                             deletedMessages:
- *                               type: object
- *                               description: Resultado de deleteMany de los mensajes de canal.
+ *               $ref: '#/components/schemas/SuccessEnvelope'
  *             example:
  *               ok: true
  *               status: 200
  *               message: Espacio de trabajo eliminado correctamente.
- *               data:
- *                 result:
- *                   deletedWorkspace:
- *                     _id: 65f1a2b3c4d5e6f7a8b9c0d2
- *                     name: Equipo TP Final
- *                     description: Espacio de trabajo para el proyecto final
- *                   deletedMembers:
- *                     acknowledged: true
- *                     deletedCount: 4
- *                   deletedMessages:
- *                     acknowledged: true
- *                     deletedCount: 12
+ *               data: null
  *       400:
  *         $ref: '#/components/responses/InvalidId400'
  *       401:
@@ -368,8 +340,9 @@ workspaceRouter.get('/:workspace_id/search',
  *     tags: [Workspaces]
  *     summary: Buscar canales, miembros y mensajes dentro de un workspace
  *     description: >
- *       Busca coincidencias por texto en canales (nombre y descripción), miembros (nombre y email),
- *       mensajes activos de los canales del workspace y mensajes directos del usuario autenticado.
+ *       Busca coincidencias por texto (`q`) en canales (nombre y descripción), miembros (nombre y email),
+ *       mensajes activos de los canales del workspace y mensajes directos activos del usuario autenticado
+ *       con otros miembros del workspace. Si `q` se omite o está vacío, devuelve arreglos vacíos.
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -379,16 +352,71 @@ workspaceRouter.get('/:workspace_id/search',
  *         required: false
  *         schema:
  *           type: string
- *         description: Texto a buscar dentro del espacio de trabajo.
+ *           maxLength: 100
+ *         example: reunión
+ *         description: Texto a buscar dentro del espacio de trabajo (hasta 100 caracteres).
  *     responses:
  *       200:
  *         description: Búsqueda realizada correctamente.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/SuccessEnvelope'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       $ref: '#/components/schemas/WorkspaceSearchResults'
+ *             example:
+ *               ok: true
+ *               status: 200
+ *               message: Búsqueda realizada correctamente.
+ *               data:
+ *                 channels:
+ *                   - channel_id: 65f1a2b3c4d5e6f7a8b9c0d4
+ *                     channel_name: general
+ *                     channel_description: Conversaciones generales del equipo
+ *                 members:
+ *                   - user_id: 65f1a2b3c4d5e6f7a8b9c0d6
+ *                     userName: maria_gomez
+ *                     email: maria@example.com
+ *                     role: user
+ *                 channelMessages:
+ *                   - message_id: 65f1a2b3c4d5e6f7a8b9c0d5
+ *                     content: Reunión del equipo a las 15hs
+ *                     createdAt: 2026-11-17T12:00:00.000Z
+ *                     channel_id: 65f1a2b3c4d5e6f7a8b9c0d4
+ *                     channel_name: general
+ *                     author_id: 65f1a2b3c4d5e6f7a8b9c0d3
+ *                     author_name: juan_perez
+ *                 directMessages:
+ *                   - message_id: 65f1a2b3c4d5e6f7a8b9c0d9
+ *                     content: ¿Entrás a la reunión?
+ *                     createdAt: 2026-11-17T12:05:00.000Z
+ *                     contact_id: 65f1a2b3c4d5e6f7a8b9c0d6
+ *                     contact_name: maria_gomez
+ *                     author_id: 65f1a2b3c4d5e6f7a8b9c0d3
+ *                     author_name: juan_perez
+ *                     is_own: true
+ *       400:
+ *         $ref: '#/components/responses/InvalidId400'
  *       401:
  *         $ref: '#/components/responses/Unauthorized401'
  *       403:
  *         $ref: '#/components/responses/Forbidden403'
  *       404:
  *         description: El workspace no existe.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorEnvelope'
+ *             example:
+ *               ok: false
+ *               status: 404
+ *               code: null
+ *               message: Espacio de trabajo no encontrado.
+ *       500:
+ *         $ref: '#/components/responses/ServerError500'
  */
 workspaceRouter.get('/:workspace_id',
     authMiddleware,

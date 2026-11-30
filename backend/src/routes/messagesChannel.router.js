@@ -57,6 +57,7 @@ MessagesChannelRouter.post('/', messagesChannelController.createMessage);
  *                   id_user:
  *                     _id: 65f1a2b3c4d5e6f7a8b9c0d3
  *                     userName: juan_perez
+ *                   active: true
  *                   createdAt: 2026-11-17T12:00:00.000Z
  *                   updatedAt: 2026-11-17T12:00:00.000Z
  *       400:
@@ -68,7 +69,7 @@ MessagesChannelRouter.post('/', messagesChannelController.createMessage);
  *                 - $ref: '#/components/schemas/ErrorEnvelope'
  *                 - $ref: '#/components/schemas/InvalidJson'
  *             examples:
- *               contenido_faltante:
+ *               contenido_faltantes:
  *                 summary: Falta el contenido del mensaje
  *                 value:
  *                   ok: false
@@ -88,6 +89,10 @@ MessagesChannelRouter.post('/', messagesChannelController.createMessage);
  *                   ok: false
  *                   status: 400
  *                   message: El formato JSON enviado es inválido. Verifica comillas y sintaxis.
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
  *       404:
  *         description: El canal no existe, no pertenece al workspace, o el usuario del token no existe.
  *         content:
@@ -171,10 +176,11 @@ MessagesChannelRouter.put('/:message_id', messagesChannelController.updateMessag
  *                   content: Corrijo, nos juntamos el jueves.
  *                   id_channel: 65f1a2b3c4d5e6f7a8b9c0d4
  *                   id_user: 65f1a2b3c4d5e6f7a8b9c0d3
+ *                   active: true
  *                   createdAt: 2026-11-17T12:00:00.000Z
  *                   updatedAt: 2026-11-17T12:05:00.000Z
  *       400:
- *         description: Content o message_id faltante, ObjectId inválido, o JSON malformado.
+ *         description: Content o message_id faltante, mensaje eliminado, ObjectId inválido, o JSON malformado.
  *         content:
  *           application/json:
  *             schema:
@@ -189,6 +195,13 @@ MessagesChannelRouter.put('/:message_id', messagesChannelController.updateMessag
  *                   status: 400
  *                   code: null
  *                   message: El identificador del mensaje y el contenido son obligatorios.
+ *               mensaje_eliminado:
+ *                 summary: Se intenta editar un mensaje eliminado
+ *                 value:
+ *                   ok: false
+ *                   status: 400
+ *                   code: null
+ *                   message: No se puede editar un mensaje eliminado.
  *               id_invalido:
  *                 summary: ObjectId inválido en la URL
  *                 value:
@@ -196,6 +209,8 @@ MessagesChannelRouter.put('/:message_id', messagesChannelController.updateMessag
  *                   status: 400
  *                   code: INVALID_ID
  *                   message: El identificador proporcionado no tiene un formato válido.
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
  *       403:
  *         description: El usuario autenticado no es el autor del mensaje.
  *         content:
@@ -239,7 +254,8 @@ MessagesChannelRouter.delete('/:message_id', messagesChannelController.deleteMes
  *     tags: [Channel Messages]
  *     summary: Eliminar un mensaje de canal
  *     description: >
- *       Elimina físicamente un mensaje del canal. Solo el autor del mensaje puede eliminarlo.
+ *       Realiza la baja lógica (`active: false`, reemplazando el contenido por `"Este mensaje fue eliminado."`)
+ *       de un mensaje del canal. Solo el autor del mensaje puede eliminarlo.
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -268,22 +284,35 @@ MessagesChannelRouter.delete('/:message_id', messagesChannelController.deleteMes
  *               data:
  *                 message:
  *                   _id: 65f1a2b3c4d5e6f7a8b9c0d5
- *                   content: Corrijo, nos juntamos el jueves.
+ *                   content: Este mensaje fue eliminado.
  *                   id_channel: 65f1a2b3c4d5e6f7a8b9c0d4
  *                   id_user: 65f1a2b3c4d5e6f7a8b9c0d3
+ *                   active: false
  *                   createdAt: 2026-11-17T12:00:00.000Z
  *                   updatedAt: 2026-11-17T12:05:00.000Z
  *       400:
- *         description: ObjectId inválido en la URL.
+ *         description: ObjectId inválido en la URL o el mensaje ya había sido eliminado.
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorEnvelope'
- *             example:
- *               ok: false
- *               status: 400
- *               code: INVALID_ID
- *               message: El identificador proporcionado no tiene un formato válido.
+ *             examples:
+ *               ya_eliminado:
+ *                 summary: El mensaje ya estaba eliminado
+ *                 value:
+ *                   ok: false
+ *                   status: 400
+ *                   code: null
+ *                   message: El mensaje ya fue eliminado.
+ *               id_invalido:
+ *                 summary: ObjectId inválido en la URL
+ *                 value:
+ *                   ok: false
+ *                   status: 400
+ *                   code: INVALID_ID
+ *                   message: El identificador proporcionado no tiene un formato válido.
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
  *       403:
  *         description: El usuario autenticado no es el autor del mensaje.
  *         content:
