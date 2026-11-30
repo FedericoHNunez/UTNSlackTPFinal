@@ -1,0 +1,20 @@
+$kind: http-request
+description: Crear un nuevo canal dentro del workspace.
+url: "{{URL_API}}/api/workspaces/:workspace_id/channels"
+method: POST
+headers:
+  Content-Type: application/json
+pathVariables:
+  workspace_id: ""
+body:
+  type: json
+  content: |-
+    {
+        "name": "",
+        "description": ""
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 1000

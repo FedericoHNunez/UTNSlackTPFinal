@@ -1,0 +1,15 @@
+$kind: http-request
+description: "Solicitar correo de reactivación para una cuenta desactivada (active: false)."
+url: "{{URL_API}}/api/auth/reactivate-account"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+        "email": ""
+    }
+auth:
+  type: noauth
+order: 7000

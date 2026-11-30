@@ -1,0 +1,1542 @@
+{
+  "info": {
+    "_postman_id": "5345df69-aadc-428b-aab8-36f05a285e8b",
+    "name": "SLACK API",
+    "description": "Colección oficial completa de SLACK API (TP Final UTN) con los 35 endpoints del proyecto organizados por nivel de ruta.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "32696479",
+    "_collection_link": "https://go.postman.co/collection/32696479-5345df69-aadc-428b-aab8-36f05a285e8b?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "/api/status",
+      "item": [
+        {
+          "name": "status",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/status",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "status"
+              ]
+            },
+            "description": "Healthcheck del servidor Express (público)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "/api/auth",
+      "item": [
+        {
+          "name": "register",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"userName\": \"\",\n    \"password\": \"\",\n    \"email\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/auth/register",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Registrar un nuevo usuario y enviar correo de verificación."
+          },
+          "response": []
+        },
+        {
+          "name": "login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseJSON = pm.response.json();",
+                  "if (responseJSON?.ok && responseJSON?.data?.auth_token) {",
+                  "    pm.environment.set(\"auth_token\", responseJSON.data.auth_token);",
+                  "    pm.collectionVariables.set(\"auth_token\", responseJSON.data.auth_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"\",\n    \"password\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/auth/login",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Iniciar sesión y guardar automáticamente auth_token en environment y collectionVariables."
+          },
+          "response": []
+        },
+        {
+          "name": "verify-email",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/auth/verify-email/:token_email_verify",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "verify-email",
+                ":token_email_verify"
+              ],
+              "variable": [
+                {
+                  "key": "token_email_verify",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Confirmar la verificación de correo electrónico mediante token JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "resend-verification",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/auth/resend-verification",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "resend-verification"
+              ]
+            },
+            "description": "Reenviar el correo de verificación a una cuenta pendiente."
+          },
+          "response": []
+        },
+        {
+          "name": "reset-password",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/auth/reset-password",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "reset-password"
+              ]
+            },
+            "description": "Solicitar enlace por correo para restablecer la contraseña."
+          },
+          "response": []
+        },
+        {
+          "name": "change-password (reset-password)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"token\": \"\",\n    \"newPassword\": \"\",\n    \"confirmNewPassword\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/auth/reset-password",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "reset-password"
+              ]
+            },
+            "description": "Restablecer la contraseña enviando el token recibido por correo junto con la nueva contraseña."
+          },
+          "response": []
+        },
+        {
+          "name": "reactivate-account (request)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/auth/reactivate-account",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "reactivate-account"
+              ]
+            },
+            "description": "Solicitar correo de reactivación para una cuenta desactivada (active: false)."
+          },
+          "response": []
+        },
+        {
+          "name": "reactivate-account (confirm)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/auth/reactivate-account/:token_reactivate",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "reactivate-account",
+                ":token_reactivate"
+              ],
+              "variable": [
+                {
+                  "key": "token_reactivate",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Confirmar la reactivación de la cuenta mediante el token JWT recibido por email."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "/api/users",
+      "item": [
+        {
+          "name": "me user",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/users/me",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "description": "Obtener el perfil del usuario autenticado."
+          },
+          "response": []
+        },
+        {
+          "name": "soft delete user",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/users/me",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "description": "Desactivar la cuenta del usuario autenticado (baja lógica: active = false)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "/api/workspaces",
+      "item": [
+        {
+          "name": "all workspaces by user",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces"
+              ]
+            },
+            "description": "Listar todos los espacios de trabajo donde el usuario autenticado es miembro."
+          },
+          "response": []
+        },
+        {
+          "name": "create-workspace",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"\",\n    \"description\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces"
+              ]
+            },
+            "description": "Crear un nuevo workspace (asigna rol owner y crea 3 canales iniciales)."
+          },
+          "response": []
+        },
+        {
+          "name": "get channels by workspace id",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Listar todos los canales pertenecientes al workspace indicado."
+          },
+          "response": []
+        },
+        {
+          "name": "update name and description",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"\",\n    \"description\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Actualizar nombre y descripción del workspace (requiere rol owner o admin)."
+          },
+          "response": []
+        },
+        {
+          "name": "delete workspace",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Eliminar permanentemente el workspace, sus canales, mensajes y membresías (solo owner)."
+          },
+          "response": []
+        },
+        {
+          "name": "search in workspace",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/search?q=",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Texto a buscar en canales, miembros, mensajes de canal y mensajes directos"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Buscar canales, miembros y mensajes dentro del workspace."
+          },
+          "response": []
+        },
+        {
+          "name": "invite-new-user",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/invite-new-user",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                "invite-new-user"
+              ]
+            },
+            "description": "Enviar invitación por correo a un usuario que aún no está registrado en la plataforma."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "/api/workspaces/:workspace_id/members",
+      "item": [
+        {
+          "name": "all members by workspace id",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/members",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "members"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Listar todos los miembros del workspace con datos de usuario poblados."
+          },
+          "response": []
+        },
+        {
+          "name": "invite",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"\",\n    \"role\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/members/invite",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "members",
+                "invite"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Invitar a un usuario registrado al workspace con rol user o admin (solo owner o admin)."
+          },
+          "response": []
+        },
+        {
+          "name": "accept-invite",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/members/accept-invite/:invitation_token",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "members",
+                "accept-invite",
+                ":invitation_token"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                },
+                {
+                  "key": "invitation_token",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Aceptar invitación al workspace desde el enlace enviado por correo (público)."
+          },
+          "response": []
+        },
+        {
+          "name": "leave workspace",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/members/leave",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "members",
+                "leave"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Salir del workspace eliminando la membresía propia (válido para admin y user; el owner solo puede salir eliminando el workspace)."
+          },
+          "response": []
+        },
+        {
+          "name": "delete member by id",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/members/:member_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "members",
+                ":member_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                },
+                {
+                  "key": "member_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Eliminar a un miembro del workspace (owner o admin; no permite eliminar al owner)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "/api/workspaces/:workspace_id/channels",
+      "item": [
+        {
+          "name": "create channel by workspace_id",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"\",\n    \"description\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/channels",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "channels"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Crear un nuevo canal dentro del workspace."
+          },
+          "response": []
+        },
+        {
+          "name": "get channel messages",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/channels/:channel_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "channels",
+                ":channel_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                },
+                {
+                  "key": "channel_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Listar todos los mensajes de un canal ordenados del más antiguo al más reciente."
+          },
+          "response": []
+        },
+        {
+          "name": "update channel",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"\",\n    \"description\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/channels/:channel_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "channels",
+                ":channel_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                },
+                {
+                  "key": "channel_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Actualizar nombre y descripción del canal (requiere rol owner o admin)."
+          },
+          "response": []
+        },
+        {
+          "name": "delete channel",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/channels/:channel_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "channels",
+                ":channel_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                },
+                {
+                  "key": "channel_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Eliminar un canal y todos sus mensajes (solo owner)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "/api/workspaces/:workspace_id/channels/:channel_id/messages",
+      "item": [
+        {
+          "name": "create channel message",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"content\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/channels/:channel_id/messages",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "channels",
+                ":channel_id",
+                "messages"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                },
+                {
+                  "key": "channel_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Enviar un nuevo mensaje al canal."
+          },
+          "response": []
+        },
+        {
+          "name": "update channel message",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"content\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/channels/:channel_id/messages/:message_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "channels",
+                ":channel_id",
+                "messages",
+                ":message_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                },
+                {
+                  "key": "channel_id",
+                  "value": ""
+                },
+                {
+                  "key": "message_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Editar el contenido de un mensaje propio del canal."
+          },
+          "response": []
+        },
+        {
+          "name": "delete channel message",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/channels/:channel_id/messages/:message_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "channels",
+                ":channel_id",
+                "messages",
+                ":message_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                },
+                {
+                  "key": "channel_id",
+                  "value": ""
+                },
+                {
+                  "key": "message_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Eliminar un mensaje propio del canal (baja lógica: active = false)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "/api/workspaces/:workspace_id/directMessages",
+      "item": [
+        {
+          "name": "get all conversations by user",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/directMessages",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "directMessages"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Listar todas las conversaciones directas activas del usuario autenticado."
+          },
+          "response": []
+        },
+        {
+          "name": "get messages by id receiver",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/directMessages/:user_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "directMessages",
+                ":user_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                },
+                {
+                  "key": "user_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Obtener el historial de mensajes directos con un usuario específico."
+          },
+          "response": []
+        },
+        {
+          "name": "crear mensaje directo",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"message\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/directMessages/:user_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "directMessages",
+                ":user_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                },
+                {
+                  "key": "user_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Enviar un mensaje directo al usuario indicado."
+          },
+          "response": []
+        },
+        {
+          "name": "edit content",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"message_id\": \"\",\n    \"content\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/directMessages/:user_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "directMessages",
+                ":user_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                },
+                {
+                  "key": "user_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Editar el contenido de un mensaje directo propio."
+          },
+          "response": []
+        },
+        {
+          "name": "delete direct message",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{URL_API}}/api/workspaces/:workspace_id/directMessages/:user_id/:message_id",
+              "host": [
+                "{{URL_API}}"
+              ],
+              "path": [
+                "api",
+                "workspaces",
+                ":workspace_id",
+                "directMessages",
+                ":user_id",
+                ":message_id"
+              ],
+              "variable": [
+                {
+                  "key": "workspace_id",
+                  "value": ""
+                },
+                {
+                  "key": "user_id",
+                  "value": ""
+                },
+                {
+                  "key": "message_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Eliminar un mensaje directo propio (baja lógica: active = false)."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "URL_API",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "auth_token",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

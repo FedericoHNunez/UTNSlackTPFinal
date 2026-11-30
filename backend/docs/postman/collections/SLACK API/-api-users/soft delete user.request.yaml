@@ -1,0 +1,9 @@
+$kind: http-request
+description: "Desactivar la cuenta del usuario autenticado (baja lógica: active = false)."
+url: "{{URL_API}}/api/users/me"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 2000

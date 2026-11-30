@@ -1,0 +1,9 @@
+$kind: http-request
+description: Listar todos los espacios de trabajo donde el usuario autenticado es miembro.
+url: "{{URL_API}}/api/workspaces"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 1000

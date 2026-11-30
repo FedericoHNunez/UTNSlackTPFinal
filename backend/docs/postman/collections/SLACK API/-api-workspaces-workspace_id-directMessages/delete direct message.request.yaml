@@ -1,0 +1,13 @@
+$kind: http-request
+description: "Eliminar un mensaje directo propio (baja lógica: active = false)."
+url: "{{URL_API}}/api/workspaces/:workspace_id/directMessages/:user_id/:message_id"
+method: DELETE
+pathVariables:
+  workspace_id: ""
+  user_id: ""
+  message_id: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 5000

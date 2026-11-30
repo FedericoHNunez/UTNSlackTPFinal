@@ -1,0 +1,25 @@
+$kind: http-request
+description: Iniciar sesión y guardar automáticamente auth_token en environment y collectionVariables.
+url: "{{URL_API}}/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+        "email": "",
+        "password": ""
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      const responseJSON = pm.response.json();
+      if (responseJSON?.ok && responseJSON?.data?.auth_token) {
+          pm.environment.set("auth_token", responseJSON.data.auth_token);
+          pm.collectionVariables.set("auth_token", responseJSON.data.auth_token);
+      }
+    language: text/javascript
+order: 2000

@@ -1,0 +1,13 @@
+$kind: http-request
+description: "Eliminar un mensaje propio del canal (baja lógica: active = false)."
+url: "{{URL_API}}/api/workspaces/:workspace_id/channels/:channel_id/messages/:message_id"
+method: DELETE
+pathVariables:
+  workspace_id: ""
+  channel_id: ""
+  message_id: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 3000

@@ -14,7 +14,7 @@ import loggerMiddleware from "./middlewares/logger.middleware.js";
 import cors from 'cors';
 import connectMongoDBMiddleware from "./middlewares/connectMongoDB.middleware.js";
 import swaggerUi from 'swagger-ui-express';
-import swaggerSpec from './docs/swagger.config.js';
+import swaggerSpec from './config/swagger.config.js';
 // 1. Connect to the database
 connectMongoDB();
 

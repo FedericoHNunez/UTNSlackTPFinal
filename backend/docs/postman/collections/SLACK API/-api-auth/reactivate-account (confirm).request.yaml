@@ -1,0 +1,9 @@
+$kind: http-request
+description: Confirmar la reactivación de la cuenta mediante el token JWT recibido por email.
+url: "{{URL_API}}/api/auth/reactivate-account/:token_reactivate"
+method: GET
+pathVariables:
+  token_reactivate: ""
+auth:
+  type: noauth
+order: 8000

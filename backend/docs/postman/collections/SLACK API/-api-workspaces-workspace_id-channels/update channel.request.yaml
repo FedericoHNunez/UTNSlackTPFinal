@@ -1,0 +1,21 @@
+$kind: http-request
+description: Actualizar nombre y descripción del canal (requiere rol owner o admin).
+url: "{{URL_API}}/api/workspaces/:workspace_id/channels/:channel_id"
+method: PUT
+headers:
+  Content-Type: application/json
+pathVariables:
+  workspace_id: ""
+  channel_id: ""
+body:
+  type: json
+  content: |-
+    {
+        "name": "",
+        "description": ""
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 3000

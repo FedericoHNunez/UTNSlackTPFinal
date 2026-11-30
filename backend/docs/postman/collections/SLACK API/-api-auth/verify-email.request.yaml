@@ -1,0 +1,9 @@
+$kind: http-request
+description: Confirmar la verificación de correo electrónico mediante token JWT.
+url: "{{URL_API}}/api/auth/verify-email/:token_email_verify"
+method: GET
+pathVariables:
+  token_email_verify: ""
+auth:
+  type: noauth
+order: 3000

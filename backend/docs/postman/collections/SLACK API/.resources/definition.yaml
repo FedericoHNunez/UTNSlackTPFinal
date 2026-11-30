@@ -1,0 +1,5 @@
+$kind: collection
+description: Colección oficial completa de SLACK API (TP Final UTN) con los 35 endpoints del proyecto organizados por nivel de ruta.
+variables:
+  URL_API: http://localhost:3000
+  auth_token: ""

@@ -1,0 +1,11 @@
+$kind: http-request
+description: Listar todos los miembros del workspace con datos de usuario poblados.
+url: "{{URL_API}}/api/workspaces/:workspace_id/members"
+method: GET
+pathVariables:
+  workspace_id: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 1000

@@ -1,0 +1,15 @@
+$kind: http-request
+description: Buscar canales, miembros y mensajes dentro del workspace.
+url: "{{URL_API}}/api/workspaces/:workspace_id/search?q="
+method: GET
+queryParams:
+  - key: q
+    value: ""
+    description: Texto a buscar en canales, miembros, mensajes de canal y mensajes directos
+pathVariables:
+  workspace_id: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 6000

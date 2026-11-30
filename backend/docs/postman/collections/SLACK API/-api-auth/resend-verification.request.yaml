@@ -1,0 +1,15 @@
+$kind: http-request
+description: Reenviar el correo de verificación a una cuenta pendiente.
+url: "{{URL_API}}/api/auth/resend-verification"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+        "email": ""
+    }
+auth:
+  type: noauth
+order: 4000

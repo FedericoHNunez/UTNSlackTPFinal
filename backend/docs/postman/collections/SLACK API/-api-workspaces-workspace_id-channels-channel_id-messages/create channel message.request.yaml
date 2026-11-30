@@ -1,0 +1,20 @@
+$kind: http-request
+description: Enviar un nuevo mensaje al canal.
+url: "{{URL_API}}/api/workspaces/:workspace_id/channels/:channel_id/messages"
+method: POST
+headers:
+  Content-Type: application/json
+pathVariables:
+  workspace_id: ""
+  channel_id: ""
+body:
+  type: json
+  content: |-
+    {
+        "content": ""
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 1000

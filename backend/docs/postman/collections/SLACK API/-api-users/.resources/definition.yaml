@@ -1,0 +1,3 @@
+$kind: collection
+name: /api/users
+order: 3000

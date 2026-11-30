@@ -1,0 +1,21 @@
+$kind: http-request
+description: Editar el contenido de un mensaje propio del canal.
+url: "{{URL_API}}/api/workspaces/:workspace_id/channels/:channel_id/messages/:message_id"
+method: PUT
+headers:
+  Content-Type: application/json
+pathVariables:
+  workspace_id: ""
+  channel_id: ""
+  message_id: ""
+body:
+  type: json
+  content: |-
+    {
+        "content": ""
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 2000

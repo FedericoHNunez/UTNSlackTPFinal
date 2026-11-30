@@ -1,0 +1,17 @@
+$kind: http-request
+description: Enviar invitación por correo a un usuario que aún no está registrado en la plataforma.
+url: "{{URL_API}}/api/workspaces/invite-new-user"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+        "email": ""
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 7000

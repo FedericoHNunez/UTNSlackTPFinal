@@ -1,0 +1,12 @@
+$kind: http-request
+description: Eliminar un canal y todos sus mensajes (solo owner).
+url: "{{URL_API}}/api/workspaces/:workspace_id/channels/:channel_id"
+method: DELETE
+pathVariables:
+  workspace_id: ""
+  channel_id: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 4000

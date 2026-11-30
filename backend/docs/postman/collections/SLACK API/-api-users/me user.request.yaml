@@ -1,0 +1,9 @@
+$kind: http-request
+description: Obtener el perfil del usuario autenticado.
+url: "{{URL_API}}/api/users/me"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 1000

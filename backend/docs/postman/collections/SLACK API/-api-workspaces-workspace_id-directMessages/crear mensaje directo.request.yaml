@@ -1,0 +1,20 @@
+$kind: http-request
+description: Enviar un mensaje directo al usuario indicado.
+url: "{{URL_API}}/api/workspaces/:workspace_id/directMessages/:user_id"
+method: POST
+headers:
+  Content-Type: application/json
+pathVariables:
+  workspace_id: ""
+  user_id: ""
+body:
+  type: json
+  content: |-
+    {
+        "message": ""
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 3000

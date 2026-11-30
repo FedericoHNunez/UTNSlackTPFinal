@@ -1,0 +1,21 @@
+$kind: http-request
+description: Editar el contenido de un mensaje directo propio.
+url: "{{URL_API}}/api/workspaces/:workspace_id/directMessages/:user_id"
+method: PATCH
+headers:
+  Content-Type: application/json
+pathVariables:
+  workspace_id: ""
+  user_id: ""
+body:
+  type: json
+  content: |-
+    {
+        "message_id": "",
+        "content": ""
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 4000

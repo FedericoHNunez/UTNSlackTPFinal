@@ -1,0 +1,12 @@
+$kind: http-request
+description: Eliminar a un miembro del workspace (owner o admin; no permite eliminar al owner).
+url: "{{URL_API}}/api/workspaces/:workspace_id/members/:member_id"
+method: DELETE
+pathVariables:
+  workspace_id: ""
+  member_id: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 5000

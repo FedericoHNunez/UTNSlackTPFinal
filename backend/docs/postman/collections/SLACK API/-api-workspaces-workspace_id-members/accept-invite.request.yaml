@@ -1,0 +1,10 @@
+$kind: http-request
+description: Aceptar invitación al workspace desde el enlace enviado por correo (público).
+url: "{{URL_API}}/api/workspaces/:workspace_id/members/accept-invite/:invitation_token"
+method: GET
+pathVariables:
+  workspace_id: ""
+  invitation_token: ""
+auth:
+  type: noauth
+order: 3000

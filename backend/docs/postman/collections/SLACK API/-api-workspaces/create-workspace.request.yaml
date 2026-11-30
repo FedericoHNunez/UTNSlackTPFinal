@@ -1,0 +1,18 @@
+$kind: http-request
+description: Crear un nuevo workspace (asigna rol owner y crea 3 canales iniciales).
+url: "{{URL_API}}/api/workspaces"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+        "name": "",
+        "description": ""
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{auth_token}}"
+order: 2000

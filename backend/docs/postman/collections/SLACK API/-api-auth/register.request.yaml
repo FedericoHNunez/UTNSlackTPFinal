@@ -1,0 +1,17 @@
+$kind: http-request
+description: Registrar un nuevo usuario y enviar correo de verificación.
+url: "{{URL_API}}/api/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+        "userName": "",
+        "password": "",
+        "email": ""
+    }
+auth:
+  type: noauth
+order: 1000
