@@ -77,6 +77,75 @@ memberRouter.get('/',
  *       500:
  *         $ref: '#/components/responses/ServerError500'
  */
+memberRouter.delete('/leave',
+    authMiddleware,
+    workSpaceMiddleware(['owner', 'admin', 'user']),
+    memberController.leaveWorkspace);
+/**
+ * @openapi
+ * /workspaces/{workspace_id}/members/leave:
+ *   delete:
+ *     tags: [Members]
+ *     summary: Salir de un workspace (admin o user)
+ *     description: >
+ *       Elimina la membresía del usuario autenticado en el workspace indicado.
+ *       Válido únicamente para miembros con rol `admin` o `user`.
+ *       El propietario (`owner`) no puede abandonar el workspace; únicamente puede eliminarlo.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/WorkspaceId'
+ *     responses:
+ *       200:
+ *         description: El usuario salió del workspace correctamente.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessEnvelope'
+ *             example:
+ *               ok: true
+ *               status: 200
+ *               message: Has salido del espacio de trabajo correctamente.
+ *               data: {}
+ *       400:
+ *         $ref: '#/components/responses/InvalidId400'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
+ *       403:
+ *         description: El usuario no pertenece al workspace o es el propietario (`owner`).
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorEnvelope'
+ *             examples:
+ *               propietario_no_puede_salir:
+ *                 summary: El usuario es el propietario del workspace
+ *                 value:
+ *                   ok: false
+ *                   status: 403
+ *                   code: null
+ *                   message: El propietario no puede salir del espacio de trabajo. Para hacerlo, debe eliminar el espacio de trabajo.
+ *               no_es_miembro:
+ *                 summary: El usuario no pertenece al workspace
+ *                 value:
+ *                   ok: false
+ *                   status: 403
+ *                   code: null
+ *                   message: No tienes permisos para acceder a este espacio de trabajo.
+ *       404:
+ *         description: El workspace o la membresía no existen.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorEnvelope'
+ *             example:
+ *               ok: false
+ *               status: 404
+ *               code: null
+ *               message: Espacio de trabajo no encontrado.
+ *       500:
+ *         $ref: '#/components/responses/ServerError500'
+ */
 memberRouter.delete('/:member_id',
     authMiddleware,
     workSpaceMiddleware(['owner', 'admin']),

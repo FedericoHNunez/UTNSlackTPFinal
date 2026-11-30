@@ -28,6 +28,12 @@ class MemberController {
         return successResponse(res, "Miembro eliminado correctamente.", {});
     }
 
+    async leaveWorkspace(req, res) {
+        const membership = req.membership;
+        await memberService.leaveWorkspace(membership);
+        return successResponse(res, "Has salido del espacio de trabajo correctamente.", {});
+    }
+
     async inviteMember(req, res) {
         const { email, role } = req.body;
         const senderUser = req.user.userName;

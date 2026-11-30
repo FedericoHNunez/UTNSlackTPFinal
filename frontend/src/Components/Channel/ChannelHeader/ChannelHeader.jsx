@@ -7,6 +7,7 @@ import { SearchForm } from "../../Forms/SearchForm/SearchForm.jsx";
 import { InviteMemberModal } from "../../modal/InviteMemberModal.jsx";
 import { EditWorkspaceModal } from "../../modal/EditWorkspaceModal.jsx";
 import { DeleteWorkspaceModal } from "../../modal/DeleteWorkspaceModal.jsx";
+import { LeaveWorkspaceModal } from "../../modal/LeaveWorkspaceModal.jsx";
 import { WorkspaceSettingsDropdown } from "../../Dropdown/WorkspaceSettingsDropdown.jsx";
 import { RefreshButton } from "../../Ui/RefreshButton/RefreshButton.jsx";
 import { useDropdown } from "../../../hooks/useDropdown.js";
@@ -28,6 +29,7 @@ export const ChannelHeader = () => {
     const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
 
     const currentWorkspace = currentWorkspaceList?.find(
         (workspace) => workspace.workspace_id === workspace_id
@@ -37,6 +39,7 @@ export const ChannelHeader = () => {
     const isOwner = userRole === "owner";
     const isAdmin = userRole === "admin";
     const canManageWorkspace = isOwner || isAdmin;
+    const canLeaveWorkspace = userRole === "admin" || userRole === "user";
 
     const handleOpenInviteModal = () => {
         closeMenu();
@@ -51,6 +54,11 @@ export const ChannelHeader = () => {
     const handleOpenDeleteModal = () => {
         closeMenu();
         setIsDeleteModalOpen(true);
+    };
+
+    const handleOpenLeaveModal = () => {
+        closeMenu();
+        setIsLeaveModalOpen(true);
     };
 
     const handleRefreshSidebar = () =>
@@ -104,9 +112,11 @@ export const ChannelHeader = () => {
                             userRole={userRole}
                             canManageWorkspace={canManageWorkspace}
                             isOwner={isOwner}
+                            canLeaveWorkspace={canLeaveWorkspace}
                             onOpenInvite={handleOpenInviteModal}
                             onOpenEdit={handleOpenEditModal}
                             onOpenDelete={handleOpenDeleteModal}
+                            onOpenLeave={handleOpenLeaveModal}
                         />
                     </div>
                 </div>
@@ -133,6 +143,12 @@ export const ChannelHeader = () => {
             <DeleteWorkspaceModal
                 isOpen={isDeleteModalOpen}
                 onClose={() => setIsDeleteModalOpen(false)}
+                workspaceName={currentWorkspace?.workspace_name}
+            />
+
+            <LeaveWorkspaceModal
+                isOpen={isLeaveModalOpen}
+                onClose={() => setIsLeaveModalOpen(false)}
                 workspaceName={currentWorkspace?.workspace_name}
             />
         </header>

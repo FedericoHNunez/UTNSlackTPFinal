@@ -1,7 +1,8 @@
 import {
     getMembersByWorkspace,
     inviteMemberToWorkspace,
-    acceptWorkspaceInvite
+    acceptWorkspaceInvite,
+    leaveWorkspace as leaveWorkspaceService
 } from '../../services/MembersService';
 import useRequest from './useRequest';
 import { useEffect } from 'react';
@@ -46,6 +47,23 @@ export const useInviteMember = () => {
         invite_member_loading: loading,
         invite_member_error: error,
         inviteMember,
+    }
+}
+
+export const useLeaveWorkspace = () => {
+    const { response, loading, error, sendRequest } = useRequest()
+
+    const leaveWorkspace = (workspace_id, userToken) => {
+        sendRequest(
+            () => leaveWorkspaceService(workspace_id, userToken)
+        )
+    }
+
+    return {
+        leave_workspace_response: response,
+        leave_workspace_loading: loading,
+        leave_workspace_error: error,
+        leaveWorkspace,
     }
 }
 

@@ -11,9 +11,11 @@ export function WorkspaceSettingsDropdown({
     userRole,
     canManageWorkspace,
     isOwner,
+    canLeaveWorkspace,
     onOpenInvite,
     onOpenEdit,
-    onOpenDelete
+    onOpenDelete,
+    onOpenLeave
 }) {
     return (
         <DropdownMenu isOpen={isOpen} position="bottom-right">
@@ -45,6 +47,15 @@ export function WorkspaceSettingsDropdown({
                     <DropdownDivider />
                     <DropdownItem variant="danger" onClick={onOpenDelete}>
                         Eliminar espacio de trabajo
+                    </DropdownItem>
+                </>
+            )}
+
+            {canLeaveWorkspace && (
+                <>
+                    <DropdownDivider />
+                    <DropdownItem variant="danger" onClick={onOpenLeave}>
+                        Salir del espacio de trabajo
                     </DropdownItem>
                 </>
             )}

@@ -3,13 +3,17 @@ import { MembersContext } from "./MembersContext";
 import { UserContext } from "../UserContext/UserContext";
 import { WorkspaceContext } from "../WorkspaceContext/WorkspaceContext";
 import { useState, useContext, useEffect } from "react";
-import { useGetMembersList, useInviteMember } from "../../hooks/fetch/useMembers";
+import {
+    useGetMembersList,
+    useInviteMember,
+    useLeaveWorkspace
+} from "../../hooks/fetch/useMembers";
 
 
 export const MembersProvider = () => {
     const { workspace_id } = useParams();
     const { userToken } = useContext(UserContext);
-    const { currentWorkspace_id } = useContext(WorkspaceContext);
+    const { currentWorkspace_id, refreshWorkspaces } = useContext(WorkspaceContext);
     const [currentWorkspaceMembers, setCurrentWorkspaceMembers] = useState([]);
 
     const activeWorkspaceId = workspace_id || currentWorkspace_id;
@@ -28,14 +32,31 @@ export const MembersProvider = () => {
         inviteMember
     } = useInviteMember();
 
+    const {
+        leave_workspace_response,
+        leave_workspace_loading,
+        leave_workspace_error,
+        leaveWorkspace
+    } = useLeaveWorkspace();
+
     useEffect(() => {
         if (get_members_response?.data?.members) {
             setCurrentWorkspaceMembers(get_members_response.data.members);
         }
     }, [get_members_response]);
 
+    useEffect(() => {
+        if (leave_workspace_response?.ok) {
+            refreshWorkspaces?.();
+        }
+    }, [leave_workspace_response]);
+
     const handleInviteMember = (email, role = "user", ws_id = activeWorkspaceId) => {
         inviteMember(ws_id, email, role, userToken);
+    };
+
+    const handleLeaveWorkspace = (ws_id = activeWorkspaceId) => {
+        leaveWorkspace(ws_id, userToken);
     };
 
     const refreshMembers = () => getMembersList(false);
@@ -50,7 +71,11 @@ export const MembersProvider = () => {
         invite_member_response,
         invite_member_loading,
         invite_member_error,
-        handleInviteMember
+        handleInviteMember,
+        leave_workspace_response,
+        leave_workspace_loading,
+        leave_workspace_error,
+        handleLeaveWorkspace
     };
 
     return (

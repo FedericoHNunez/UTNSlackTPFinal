@@ -63,3 +63,23 @@ export const acceptWorkspaceInvite = async (workspace_id, token) => {
 
     return response_body
 }
+
+export const leaveWorkspace = async (workspace_id, userToken) => {
+    const response_http = await fetch(
+        `${url_backend}/api/workspaces/${workspace_id}/members/leave`,
+        {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${userToken}`,
+            },
+        },
+    )
+
+    const response_body = await response_http.json()
+
+    if (!response_body.ok) {
+        throw new Error(response_body.message)
+    }
+
+    return response_body
+}

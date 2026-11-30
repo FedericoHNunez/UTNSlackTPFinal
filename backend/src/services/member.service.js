@@ -35,6 +35,19 @@ class MemberService {
         return await memberRepository.deleteById(member_selected._id);
     }
 
+    async leaveWorkspace(membership) {
+        if (!membership) {
+            throw new ServerError("No se encontró la membresía en este espacio de trabajo.", 404);
+        }
+        if (membership.role === 'owner') {
+            throw new ServerError(
+                "El propietario no puede salir del espacio de trabajo. Para hacerlo, debe eliminar el espacio de trabajo.",
+                403
+            );
+        }
+        return await memberRepository.deleteById(membership._id);
+    }
+
     async inviteMember(emailInvitedUser, workspace_id, role, senderUser, senderUserId, workspace_name) {
 
         const userInvetedFound = await userRepository.getByEmail(emailInvitedUser);
