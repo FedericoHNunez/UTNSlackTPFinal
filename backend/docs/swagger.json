@@ -1,0 +1,5689 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Slack Clone API",
+    "version": "1.0.0",
+    "description": "API REST del clon de Slack (TP Final UTN). Endpoints de autenticación, usuarios, workspaces, canales, mensajes de canal, miembros y mensajes directos. Todas las respuestas usan un envoltorio común: éxito `{ ok: true, status, message, data }` y error `{ ok: false, status, code, message, errors? }`."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Servidor actual (relativo al host donde se sirve /api/docs)"
+    },
+    {
+      "url": "http://localhost:{port}/api",
+      "description": "Servidor local",
+      "variables": {
+        "port": {
+          "default": "3000",
+          "description": "Puerto del backend (variable de entorno PORT)."
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Registro, login, verificación de email y recuperación de contraseña."
+    },
+    {
+      "name": "Users",
+      "description": "Perfil del usuario autenticado."
+    },
+    {
+      "name": "Workspaces",
+      "description": "Espacios de trabajo y sus canales."
+    },
+    {
+      "name": "Channels",
+      "description": "Canales dentro de un workspace."
+    },
+    {
+      "name": "Channel Messages",
+      "description": "Mensajes dentro de un canal."
+    },
+    {
+      "name": "Members",
+      "description": "Miembros e invitaciones de un workspace."
+    },
+    {
+      "name": "Direct Messages",
+      "description": "Mensajería directa entre usuarios."
+    },
+    {
+      "name": "Status",
+      "description": "Healthcheck del servidor."
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Token JWT obtenido de POST /api/auth/login. Enviar como header `Authorization: Bearer <token>`."
+      }
+    },
+    "schemas": {
+      "SuccessEnvelope": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "status": {
+            "type": "integer",
+            "example": 200
+          },
+          "message": {
+            "type": "string",
+            "example": "Operación realizada correctamente."
+          },
+          "data": {
+            "description": "Carga útil de la respuesta. Su forma depende del endpoint.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "ok",
+          "status",
+          "message"
+        ]
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": false
+          },
+          "status": {
+            "type": "integer",
+            "example": 400
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "status",
+          "code",
+          "message"
+        ]
+      },
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": false
+          },
+          "status": {
+            "type": "integer",
+            "example": 400
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "example": "VALIDATION_ERROR"
+          },
+          "message": {
+            "type": "string",
+            "example": "Los datos enviados no cumplen con el formato requerido."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "El campo email es obligatorio."
+            ],
+            "description": "Detalle de los errores de validación de Mongoose."
+          }
+        },
+        "required": [
+          "ok",
+          "status",
+          "code",
+          "message"
+        ]
+      },
+      "InvalidJson": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": false
+          },
+          "status": {
+            "type": "integer",
+            "example": 400
+          },
+          "message": {
+            "type": "string",
+            "example": "El formato JSON enviado es inválido. Verifica comillas y sintaxis."
+          }
+        },
+        "required": [
+          "ok",
+          "status",
+          "message"
+        ]
+      },
+      "UserPublic": {
+        "type": "object",
+        "properties": {
+          "userName": {
+            "type": "string",
+            "example": "juan_perez"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "juan@example.com"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          }
+        },
+        "required": [
+          "userName",
+          "email"
+        ]
+      },
+      "UserFull": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "userName": {
+            "type": "string",
+            "example": "juan_perez"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "juan@example.com"
+          },
+          "password": {
+            "type": "string",
+            "description": "Contraseña hasheada con bcrypt.",
+            "example": "$2b$10$Xk1..."
+          },
+          "active": {
+            "type": "boolean",
+            "example": true
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "example": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          }
+        }
+      },
+      "Workspace": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 30,
+            "example": "Equipo TP Final"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Espacio de trabajo para el proyecto final"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "_id",
+          "name"
+        ]
+      },
+      "WorkspaceSummary": {
+        "type": "object",
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "workspace_name": {
+            "type": "string",
+            "example": "Equipo TP Final"
+          },
+          "workspace_description": {
+            "type": "string",
+            "example": "Espacio de trabajo para el proyecto final"
+          },
+          "workspace_role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "user"
+            ],
+            "example": "owner"
+          },
+          "workspace_creation_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspace_members_count": {
+            "type": "integer",
+            "example": 4
+          }
+        },
+        "required": [
+          "member_id",
+          "workspace_id",
+          "workspace_name",
+          "workspace_role"
+        ]
+      },
+      "WorkspaceSearchResults": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "channel_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{24}$",
+                  "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+                },
+                "channel_name": {
+                  "type": "string",
+                  "example": "general"
+                },
+                "channel_description": {
+                  "type": "string",
+                  "example": "Conversaciones generales del equipo"
+                }
+              }
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "user_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{24}$",
+                  "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+                },
+                "userName": {
+                  "type": "string",
+                  "example": "maria_gomez"
+                },
+                "email": {
+                  "type": "string",
+                  "format": "email",
+                  "example": "maria@example.com"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "admin",
+                    "user"
+                  ],
+                  "example": "user"
+                }
+              }
+            }
+          },
+          "channelMessages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{24}$",
+                  "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+                },
+                "content": {
+                  "type": "string",
+                  "example": "Reunión del equipo a las 15hs"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "channel_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{24}$",
+                  "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+                },
+                "channel_name": {
+                  "type": "string",
+                  "example": "general"
+                },
+                "author_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{24}$",
+                  "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+                },
+                "author_name": {
+                  "type": "string",
+                  "example": "juan_perez"
+                }
+              }
+            }
+          },
+          "directMessages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{24}$",
+                  "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+                },
+                "content": {
+                  "type": "string",
+                  "example": "Te pasé el documento del TP"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "contact_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{24}$",
+                  "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+                },
+                "contact_name": {
+                  "type": "string",
+                  "example": "maria_gomez"
+                },
+                "author_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{24}$",
+                  "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+                },
+                "author_name": {
+                  "type": "string",
+                  "example": "juan_perez"
+                },
+                "is_own": {
+                  "type": "boolean",
+                  "example": true
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "channels",
+          "members",
+          "channelMessages",
+          "directMessages"
+        ]
+      },
+      "Channel": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 50,
+            "example": "general"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "example": "Conversaciones generales del equipo"
+          },
+          "id_workspace": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "_id",
+          "name",
+          "description",
+          "id_workspace"
+        ]
+      },
+      "ChannelSummary": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "channel_name": {
+            "type": "string",
+            "example": "general"
+          },
+          "channel_description": {
+            "type": "string",
+            "example": "Conversaciones generales del equipo"
+          },
+          "channel_creation_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "channel_updated_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspace_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{24}$",
+                "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+              },
+              {
+                "type": "object"
+              }
+            ],
+            "description": "ID del workspace (puede venir poblado)."
+          }
+        },
+        "required": [
+          "channel_id",
+          "channel_name",
+          "channel_description"
+        ]
+      },
+      "ChannelMessage": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "content": {
+            "type": "string",
+            "example": "Hola equipo, ¿cómo están?"
+          },
+          "id_channel": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "id_user": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{24}$",
+                    "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+                  },
+                  "userName": {
+                    "type": "string",
+                    "example": "juan_perez"
+                  }
+                }
+              },
+              {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{24}$",
+                "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+              }
+            ],
+            "description": "Autor del mensaje, poblado con {_id, userName}."
+          },
+          "active": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "_id",
+          "content",
+          "id_channel"
+        ]
+      },
+      "Member": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "id_user": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{24}$",
+                    "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+                  },
+                  "userName": {
+                    "type": "string",
+                    "example": "juan_perez"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "juan@example.com"
+                  }
+                }
+              },
+              {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{24}$",
+                "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+              }
+            ],
+            "description": "Usuario miembro (poblado en GET /members)."
+          },
+          "id_workspace": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "user",
+              "owner"
+            ],
+            "example": "user"
+          },
+          "active": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "_id",
+          "id_user",
+          "id_workspace",
+          "role"
+        ]
+      },
+      "Invitation": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "id_inviterUser": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "id_invitedUser": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "id_workspace": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "user"
+            ],
+            "example": "user"
+          },
+          "active": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "_id",
+          "id_inviterUser",
+          "id_invitedUser",
+          "id_workspace",
+          "role"
+        ]
+      },
+      "DirectMessage": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$",
+            "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+          },
+          "content": {
+            "type": "string",
+            "example": "¿Nos juntamos mañana para el TP?"
+          },
+          "id_sender": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{24}$",
+                    "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+                  },
+                  "userName": {
+                    "type": "string",
+                    "example": "juan_perez"
+                  }
+                }
+              },
+              {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{24}$",
+                "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+              }
+            ],
+            "description": "Usuario emisor (poblado en GET /workspaces/{workspace_id}/directMessages/{user_id})."
+          },
+          "id_receiver": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{24}$",
+                    "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+                  },
+                  "userName": {
+                    "type": "string",
+                    "example": "maria_gomez"
+                  }
+                }
+              },
+              {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{24}$",
+                "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+              }
+            ],
+            "description": "Usuario receptor (poblado en GET /workspaces/{workspace_id}/directMessages/{user_id})."
+          },
+          "active": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "_id",
+          "content"
+        ]
+      },
+      "Conversation": {
+        "type": "object",
+        "properties": {
+          "contact": {
+            "type": "object",
+            "properties": {
+              "_id": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{24}$",
+                "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+              },
+              "userName": {
+                "type": "string",
+                "example": "maria_gomez"
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "example": "maria@example.com"
+              }
+            },
+            "required": [
+              "_id",
+              "userName",
+              "email"
+            ]
+          },
+          "lastMessage": {
+            "type": "string",
+            "example": "¿Nos juntamos mañana para el TP?"
+          },
+          "lastMessageAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "contact",
+          "lastMessage",
+          "lastMessageAt"
+        ]
+      },
+      "LoginData": {
+        "type": "object",
+        "properties": {
+          "auth_token": {
+            "type": "string",
+            "description": "Token JWT para autenticar las siguientes peticiones vía header Authorization: Bearer.",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "userName": {
+                "type": "string",
+                "example": "juan_perez"
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "example": "juan@example.com"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "example": "2026-01-15T10:30:00.000Z"
+              }
+            },
+            "required": [
+              "userName",
+              "email"
+            ]
+          }
+        },
+        "required": [
+          "auth_token",
+          "user"
+        ]
+      }
+    },
+    "parameters": {
+      "WorkspaceId": {
+        "in": "path",
+        "name": "workspace_id",
+        "required": true,
+        "description": "ID del espacio de trabajo (ObjectId de MongoDB).",
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{24}$"
+        },
+        "example": "65f1a2b3c4d5e6f7a8b9c0d2"
+      },
+      "ChannelId": {
+        "in": "path",
+        "name": "channel_id",
+        "required": true,
+        "description": "ID del canal (ObjectId de MongoDB).",
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{24}$"
+        },
+        "example": "65f1a2b3c4d5e6f7a8b9c0d4"
+      },
+      "MessageId": {
+        "in": "path",
+        "name": "message_id",
+        "required": true,
+        "description": "ID del mensaje de canal (ObjectId de MongoDB).",
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{24}$"
+        },
+        "example": "65f1a2b3c4d5e6f7a8b9c0d5"
+      },
+      "MemberId": {
+        "in": "path",
+        "name": "member_id",
+        "required": true,
+        "description": "ID de la membresía (ObjectId de MongoDB).",
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{24}$"
+        },
+        "example": "65f1a2b3c4d5e6f7a8b9c0d1"
+      },
+      "UserId": {
+        "in": "path",
+        "name": "user_id",
+        "required": true,
+        "description": "ID del usuario destinatario/contacto (ObjectId de MongoDB).",
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{24}$"
+        },
+        "example": "65f1a2b3c4d5e6f7a8b9c0d6"
+      },
+      "DirectMessageId": {
+        "in": "path",
+        "name": "message_id",
+        "required": true,
+        "description": "ID del mensaje directo (ObjectId de MongoDB).",
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{24}$"
+        },
+        "example": "65f1a2b3c4d5e6f7a8b9c0d9"
+      }
+    },
+    "responses": {
+      "Unauthorized401": {
+        "description": "No autorizado: falta el header Authorization, el token es inválido o expiró. Códigos posibles: UNAUTHORIZED, TOKEN_EXPIRED, INVALID_TOKEN.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean",
+                  "example": false
+                },
+                "status": {
+                  "type": "integer",
+                  "example": 400
+                },
+                "code": {
+                  "type": "string",
+                  "nullable": true,
+                  "example": "UNAUTHORIZED"
+                },
+                "message": {
+                  "type": "string",
+                  "example": "No autorizado. Credenciales de autenticación inválidas o ausentes."
+                }
+              },
+              "required": [
+                "ok",
+                "status",
+                "code",
+                "message"
+              ]
+            },
+            "examples": {
+              "missing_token": {
+                "summary": "Token ausente o malformado",
+                "value": {
+                  "ok": false,
+                  "status": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "No autorizado. Credenciales de autenticación inválidas o ausentes."
+                }
+              },
+              "expired_token": {
+                "summary": "Token expirado",
+                "value": {
+                  "ok": false,
+                  "status": 401,
+                  "code": "TOKEN_EXPIRED",
+                  "message": "La sesión o el enlace ha expirado. Por favor, solicita uno nuevo o vuelve a iniciar sesión."
+                }
+              },
+              "invalid_token": {
+                "summary": "Token inválido (firma incorrecta o malformado)",
+                "value": {
+                  "ok": false,
+                  "status": 401,
+                  "code": "INVALID_TOKEN",
+                  "message": "No autorizado. Las credenciales o el enlace proporcionado no son válidos."
+                }
+              }
+            }
+          }
+        }
+      },
+      "Forbidden403": {
+        "description": "Prohibido: el usuario no es miembro del workspace o no tiene el rol requerido (owner/admin según el endpoint).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean",
+                  "example": false
+                },
+                "status": {
+                  "type": "integer",
+                  "example": 400
+                },
+                "code": {
+                  "type": "string",
+                  "nullable": true,
+                  "example": null
+                },
+                "message": {
+                  "type": "string",
+                  "example": "No tienes permisos para realizar esta operación."
+                }
+              },
+              "required": [
+                "ok",
+                "status",
+                "code",
+                "message"
+              ]
+            },
+            "examples": {
+              "not_member": {
+                "summary": "No es miembro del workspace",
+                "value": {
+                  "ok": false,
+                  "status": 403,
+                  "code": null,
+                  "message": "No tienes permisos para acceder a este espacio de trabajo."
+                }
+              },
+              "insufficient_role": {
+                "summary": "Rol insuficiente",
+                "value": {
+                  "ok": false,
+                  "status": 403,
+                  "code": null,
+                  "message": "No tienes permisos suficientes para realizar esta operación."
+                }
+              }
+            }
+          }
+        }
+      },
+      "InvalidId400": {
+        "description": "El identificador proporcionado en la URL no es un ObjectId de MongoDB válido (code: INVALID_ID).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean",
+                  "example": false
+                },
+                "status": {
+                  "type": "integer",
+                  "example": 400
+                },
+                "code": {
+                  "type": "string",
+                  "nullable": true,
+                  "example": "INVALID_ID"
+                },
+                "message": {
+                  "type": "string",
+                  "example": "El identificador proporcionado no tiene un formato válido."
+                }
+              },
+              "required": [
+                "ok",
+                "status",
+                "code",
+                "message"
+              ]
+            },
+            "example": {
+              "ok": false,
+              "status": 400,
+              "code": "INVALID_ID",
+              "message": "El identificador proporcionado no tiene un formato válido."
+            }
+          }
+        }
+      },
+      "ValidationError400": {
+        "description": "Los datos enviados no cumplen el esquema de Mongoose (code: VALIDATION_ERROR).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean",
+                  "example": false
+                },
+                "status": {
+                  "type": "integer",
+                  "example": 400
+                },
+                "code": {
+                  "type": "string",
+                  "nullable": true,
+                  "example": "VALIDATION_ERROR"
+                },
+                "message": {
+                  "type": "string",
+                  "example": "Los datos enviados no cumplen con el formato requerido."
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "example": [
+                    "El campo email es obligatorio."
+                  ],
+                  "description": "Detalle de los errores de validación de Mongoose."
+                }
+              },
+              "required": [
+                "ok",
+                "status",
+                "code",
+                "message"
+              ]
+            },
+            "example": {
+              "ok": false,
+              "status": 400,
+              "code": "VALIDATION_ERROR",
+              "message": "Los datos enviados no cumplen con el formato requerido.",
+              "errors": [
+                "El nombre es obligatorio."
+              ]
+            }
+          }
+        }
+      },
+      "InvalidJson400": {
+        "description": "El body enviado no es un JSON válido (error de sintaxis).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean",
+                  "example": false
+                },
+                "status": {
+                  "type": "integer",
+                  "example": 400
+                },
+                "code": {
+                  "type": "string",
+                  "nullable": true,
+                  "example": null
+                },
+                "message": {
+                  "type": "string",
+                  "example": "El formato JSON enviado es inválido. Verifica comillas y sintaxis."
+                }
+              },
+              "required": [
+                "ok",
+                "status",
+                "code",
+                "message"
+              ]
+            },
+            "example": {
+              "ok": false,
+              "status": 400,
+              "message": "El formato JSON enviado es inválido. Verifica comillas y sintaxis."
+            }
+          }
+        }
+      },
+      "NotFound404": {
+        "description": "El recurso solicitado no existe.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean",
+                  "example": false
+                },
+                "status": {
+                  "type": "integer",
+                  "example": 400
+                },
+                "code": {
+                  "type": "string",
+                  "nullable": true,
+                  "example": null
+                },
+                "message": {
+                  "type": "string",
+                  "example": "Recurso no encontrado."
+                }
+              },
+              "required": [
+                "ok",
+                "status",
+                "code",
+                "message"
+              ]
+            },
+            "example": {
+              "ok": false,
+              "status": 404,
+              "code": null,
+              "message": "Recurso no encontrado."
+            }
+          }
+        }
+      },
+      "ServerError500": {
+        "description": "Error interno del servidor (code: INTERNAL_SERVER_ERROR).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean",
+                  "example": false
+                },
+                "status": {
+                  "type": "integer",
+                  "example": 400
+                },
+                "code": {
+                  "type": "string",
+                  "nullable": true,
+                  "example": "INTERNAL_SERVER_ERROR"
+                },
+                "message": {
+                  "type": "string",
+                  "example": "Ocurrió un error interno en el servidor. Inténtalo de nuevo más tarde."
+                }
+              },
+              "required": [
+                "ok",
+                "status",
+                "code",
+                "message"
+              ]
+            },
+            "example": {
+              "ok": false,
+              "status": 500,
+              "code": "INTERNAL_SERVER_ERROR",
+              "message": "Ocurrió un error interno en el servidor. Inténtalo de nuevo más tarde."
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/status": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Healthcheck del servidor",
+        "description": "Verifica que el servidor Express esté corriendo. No requiere autenticación.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Servidor funcionando correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "example": true
+                        },
+                        "status": {
+                          "type": "integer",
+                          "example": 200
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Operación realizada correctamente."
+                        },
+                        "data": {
+                          "nullable": true,
+                          "example": null
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Express Server OK!",
+                  "data": null
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor (code: INTERNAL_SERVER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "status": {
+                      "type": "integer",
+                      "example": 400
+                    },
+                    "code": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "INTERNAL_SERVER_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Ocurrió un error interno en el servidor. Inténtalo de nuevo más tarde."
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "status",
+                    "code",
+                    "message"
+                  ]
+                },
+                "example": {
+                  "ok": false,
+                  "status": 500,
+                  "code": "INTERNAL_SERVER_ERROR",
+                  "message": "Ocurrió un error interno en el servidor. Inténtalo de nuevo más tarde."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Listar los workspaces del usuario autenticado",
+        "description": "Devuelve todos los espacios de trabajo donde el usuario autenticado es miembro, con su rol y la cantidad de miembros de cada uno.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Espacios de trabajo obtenidos correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "workspaces": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/WorkspaceSummary"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Espacios de trabajo obtenidos correctamente.",
+                  "data": {
+                    "workspaces": [
+                      {
+                        "member_id": "65f1a2b3c4d5e6f7a8b9c0d1",
+                        "workspace_id": "65f1a2b3c4d5e6f7a8b9c0d2",
+                        "workspace_name": "Equipo TP Final",
+                        "workspace_description": "Espacio de trabajo para el proyecto final",
+                        "workspace_role": "owner",
+                        "workspace_creation_date": "2026-01-15T10:30:00.000Z",
+                        "workspace_members_count": 4
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "404": {
+            "description": "El usuario del token no existe en la base de datos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Usuario no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Crear un workspace",
+        "description": "Crea un nuevo espacio de trabajo y registra al usuario autenticado como `owner`. Además, se crean automáticamente tres canales de ejemplo: `informal`, `nuevo-canal` y `todo-ejemplo`.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "description"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 30,
+                    "description": "Nombre del workspace (máximo 30 caracteres).",
+                    "example": "Equipo TP Final"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Descripción del workspace (máximo 200 caracteres).",
+                    "example": "Espacio de trabajo para el proyecto final"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Workspace creado correctamente (con el usuario como owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "workspace": {
+                              "$ref": "#/components/schemas/Workspace"
+                            },
+                            "member": {
+                              "$ref": "#/components/schemas/Member"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 201,
+                  "message": "Espacio de trabajo creado correctamente.",
+                  "data": {
+                    "workspace": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d2",
+                      "name": "Equipo TP Final",
+                      "description": "Espacio de trabajo para el proyecto final",
+                      "createdAt": "2026-01-15T10:30:00.000Z",
+                      "updatedAt": "2026-01-15T10:30:00.000Z"
+                    },
+                    "member": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d1",
+                      "id_user": "65f1a2b3c4d5e6f7a8b9c0d3",
+                      "id_workspace": "65f1a2b3c4d5e6f7a8b9c0d2",
+                      "role": "owner",
+                      "active": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Faltan el nombre o la descripción, JSON malformado, o error de validación de Mongoose.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidJson"
+                    }
+                  ]
+                },
+                "examples": {
+                  "campos_faltantes": {
+                    "summary": "Faltan campos obligatorios",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El nombre y la descripción del espacio de trabajo son obligatorios."
+                    }
+                  },
+                  "json_malformado": {
+                    "summary": "JSON con sintaxis inválida",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "message": "El formato JSON enviado es inválido. Verifica comillas y sintaxis."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}": {
+      "delete": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Eliminar un workspace (solo owner)",
+        "description": "Elimina el workspace junto con sus canales, mensajes de canal y membresías. Requiere ser el propietario (`owner`) del workspace.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Workspace eliminado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Espacio de trabajo eliminado correctamente.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Espacio de trabajo no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Actualizar un workspace (owner o admin)",
+        "description": "Actualiza el nombre y/o la descripción del workspace. Requiere rol `owner` o `admin`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 30,
+                    "example": "Equipo TP Final - Renombrado"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "example": "Nueva descripción del espacio"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Workspace actualizado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "workspace": {
+                              "$ref": "#/components/schemas/Workspace"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Espacio de trabajo actualizado correctamente.",
+                  "data": {
+                    "workspace": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d2",
+                      "name": "Equipo TP Final - Renombrado",
+                      "description": "Nueva descripción del espacio",
+                      "createdAt": "2026-01-15T10:30:00.000Z",
+                      "updatedAt": "2026-11-17T12:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID de workspace faltante o inválido, o error de validación de Mongoose.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "id_invalido": {
+                    "summary": "ObjectId inválido en la URL",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "INVALID_ID",
+                      "message": "El identificador proporcionado no tiene un formato válido."
+                    }
+                  },
+                  "validacion_mongoose": {
+                    "summary": "No cumple el esquema de Mongoose (ej. nombre > 30 caracteres)",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "VALIDATION_ERROR",
+                      "message": "Los datos enviados no cumplen con el formato requerido.",
+                      "errors": [
+                        "Path `name` (`...`) is longer than the maximum allowed length (30)."
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Espacio de trabajo no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Listar los canales de un workspace",
+        "description": "Devuelve todos los canales del workspace indicado. Cualquier miembro del workspace (owner, admin o user) puede consultarlo.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Canales obtenidos correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "channels": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/ChannelSummary"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Canales obtenidos correctamente.",
+                  "data": {
+                    "channels": [
+                      {
+                        "channel_id": "65f1a2b3c4d5e6f7a8b9c0d4",
+                        "channel_name": "informal",
+                        "channel_description": "Conversaciones en Social",
+                        "channel_creation_date": "2026-01-15T10:30:00.000Z",
+                        "channel_updated_date": "2026-01-15T10:30:00.000Z",
+                        "workspace_id": "65f1a2b3c4d5e6f7a8b9c0d2"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Espacio de trabajo no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/search": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Buscar canales, miembros y mensajes dentro de un workspace",
+        "description": "Busca coincidencias por texto (`q`) en canales (nombre y descripción), miembros (nombre y email), mensajes activos de los canales del workspace y mensajes directos activos del usuario autenticado con otros miembros del workspace. Si `q` se omite o está vacío, devuelve arreglos vacíos.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "example": "reunión",
+            "description": "Texto a buscar dentro del espacio de trabajo (hasta 100 caracteres)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Búsqueda realizada correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/WorkspaceSearchResults"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Búsqueda realizada correctamente.",
+                  "data": {
+                    "channels": [
+                      {
+                        "channel_id": "65f1a2b3c4d5e6f7a8b9c0d4",
+                        "channel_name": "general",
+                        "channel_description": "Conversaciones generales del equipo"
+                      }
+                    ],
+                    "members": [
+                      {
+                        "user_id": "65f1a2b3c4d5e6f7a8b9c0d6",
+                        "userName": "maria_gomez",
+                        "email": "maria@example.com",
+                        "role": "user"
+                      }
+                    ],
+                    "channelMessages": [
+                      {
+                        "message_id": "65f1a2b3c4d5e6f7a8b9c0d5",
+                        "content": "Reunión del equipo a las 15hs",
+                        "createdAt": "2026-11-17T12:00:00.000Z",
+                        "channel_id": "65f1a2b3c4d5e6f7a8b9c0d4",
+                        "channel_name": "general",
+                        "author_id": "65f1a2b3c4d5e6f7a8b9c0d3",
+                        "author_name": "juan_perez"
+                      }
+                    ],
+                    "directMessages": [
+                      {
+                        "message_id": "65f1a2b3c4d5e6f7a8b9c0d9",
+                        "content": "¿Entrás a la reunión?",
+                        "createdAt": "2026-11-17T12:05:00.000Z",
+                        "contact_id": "65f1a2b3c4d5e6f7a8b9c0d6",
+                        "contact_name": "maria_gomez",
+                        "author_id": "65f1a2b3c4d5e6f7a8b9c0d3",
+                        "author_name": "juan_perez",
+                        "is_own": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Espacio de trabajo no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/invite-new-user": {
+      "post": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Invitar a la plataforma a un usuario nuevo (por email)",
+        "description": "Envía un email de invitación a registrarse en la plataforma a un usuario que aún no tiene cuenta. El destinatario no debe estar registrado previamente.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "invitado@example.com"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Invitación enviada correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Invitación enviada correctamente.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Email faltante, formato inválido, o el usuario ya está registrado en la plataforma.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "email_faltante": {
+                    "summary": "Falta el email",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El correo electrónico es obligatorio."
+                    }
+                  },
+                  "email_invalido": {
+                    "summary": "Formato de email inválido",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El formato del correo electrónico no es válido."
+                    }
+                  },
+                  "ya_registrado": {
+                    "summary": "El usuario ya tiene cuenta",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El usuario ya se encuentra registrado en la plataforma. Puedes invitarlo directamente al espacio de trabajo."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Obtener el perfil del usuario autenticado",
+        "description": "Devuelve los datos del usuario correspondiente al token JWT enviado.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuario obtenido correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "user": {
+                              "$ref": "#/components/schemas/UserPublic"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Usuario obtenido correctamente.",
+                  "data": {
+                    "user": {
+                      "userName": "juan_perez",
+                      "email": "juan@example.com",
+                      "createdAt": "2026-01-15T10:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "404": {
+            "description": "El usuario del token no existe en la base de datos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Usuario no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Eliminar la cuenta del usuario autenticado",
+        "description": "Marca la cuenta del usuario autenticado como eliminada (baja lógica, `active: false`). Una vez eliminado, el usuario no podrá iniciar sesión.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuario eliminado correctamente (baja lógica, `active: false`). Nota: el repositorio no devuelve el documento actualizado, por lo que `data` llega vacío.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Usuario eliminado correctamente.",
+                  "data": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "404": {
+            "description": "El usuario del token no existe en la base de datos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Usuario no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/channels/{channel_id}/messages": {
+      "post": {
+        "tags": [
+          "Channel Messages"
+        ],
+        "summary": "Enviar un mensaje a un canal",
+        "description": "Crea un nuevo mensaje en el canal indicado, con el autor tomado del token JWT. El canal debe existir y pertenecer al workspace indicado.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "$ref": "#/components/parameters/ChannelId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "content"
+                ],
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "description": "Contenido del mensaje.",
+                    "example": "Hola equipo, ¿cómo están?"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Mensaje enviado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "message": {
+                              "$ref": "#/components/schemas/ChannelMessage"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 201,
+                  "message": "Mensaje enviado correctamente.",
+                  "data": {
+                    "message": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d5",
+                      "content": "Hola equipo, ¿cómo están?",
+                      "id_channel": "65f1a2b3c4d5e6f7a8b9c0d4",
+                      "id_user": {
+                        "_id": "65f1a2b3c4d5e6f7a8b9c0d3",
+                        "userName": "juan_perez"
+                      },
+                      "active": true,
+                      "createdAt": "2026-11-17T12:00:00.000Z",
+                      "updatedAt": "2026-11-17T12:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Contenido faltante o vacío, ObjectId inválido, o JSON malformado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidJson"
+                    }
+                  ]
+                },
+                "examples": {
+                  "contenido_faltantes": {
+                    "summary": "Falta el contenido del mensaje",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El contenido del mensaje es obligatorio."
+                    }
+                  },
+                  "id_invalido": {
+                    "summary": "ObjectId inválido en la URL",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "INVALID_ID",
+                      "message": "El identificador proporcionado no tiene un formato válido."
+                    }
+                  },
+                  "json_malformado": {
+                    "summary": "JSON con sintaxis inválida",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "message": "El formato JSON enviado es inválido. Verifica comillas y sintaxis."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El canal no existe, no pertenece al workspace, o el usuario del token no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "canal_inexistente": {
+                    "summary": "El canal no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Canal no encontrado."
+                    }
+                  },
+                  "canal_ajeno": {
+                    "summary": "El canal pertenece a otro workspace",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Canal no encontrado en el espacio de trabajo seleccionado."
+                    }
+                  },
+                  "usuario_inexistente": {
+                    "summary": "El usuario del token no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Usuario no encontrado."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/channels/{channel_id}/messages/{message_id}": {
+      "put": {
+        "tags": [
+          "Channel Messages"
+        ],
+        "summary": "Editar un mensaje de canal",
+        "description": "Actualiza el contenido de un mensaje. Solo el autor del mensaje puede editarlo.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "$ref": "#/components/parameters/ChannelId"
+          },
+          {
+            "$ref": "#/components/parameters/MessageId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "content"
+                ],
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "description": "Nuevo contenido del mensaje.",
+                    "example": "Corrijo, nos juntamos el jueves."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mensaje actualizado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "message": {
+                              "$ref": "#/components/schemas/ChannelMessage"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Mensaje actualizado correctamente.",
+                  "data": {
+                    "message": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d5",
+                      "content": "Corrijo, nos juntamos el jueves.",
+                      "id_channel": "65f1a2b3c4d5e6f7a8b9c0d4",
+                      "id_user": "65f1a2b3c4d5e6f7a8b9c0d3",
+                      "active": true,
+                      "createdAt": "2026-11-17T12:00:00.000Z",
+                      "updatedAt": "2026-11-17T12:05:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Content o message_id faltante, mensaje eliminado, ObjectId inválido, o JSON malformado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidJson"
+                    }
+                  ]
+                },
+                "examples": {
+                  "campos_faltantes": {
+                    "summary": "Falta el contenido o el identificador",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El identificador del mensaje y el contenido son obligatorios."
+                    }
+                  },
+                  "mensaje_eliminado": {
+                    "summary": "Se intenta editar un mensaje eliminado",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "No se puede editar un mensaje eliminado."
+                    }
+                  },
+                  "id_invalido": {
+                    "summary": "ObjectId inválido en la URL",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "INVALID_ID",
+                      "message": "El identificador proporcionado no tiene un formato válido."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "description": "El usuario autenticado no es el autor del mensaje.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 403,
+                  "code": null,
+                  "message": "No tienes permisos para editar este mensaje."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El mensaje no existe, el canal no existe o no pertenece al workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "mensaje_inexistente": {
+                    "summary": "El mensaje no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Mensaje no encontrado."
+                    }
+                  },
+                  "canal_inexistente": {
+                    "summary": "El canal no existe o es de otro workspace",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Canal no encontrado en el espacio de trabajo seleccionado."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Channel Messages"
+        ],
+        "summary": "Eliminar un mensaje de canal",
+        "description": "Realiza la baja lógica (`active: false`, reemplazando el contenido por `\"Este mensaje fue eliminado.\"`) de un mensaje del canal. Solo el autor del mensaje puede eliminarlo.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "$ref": "#/components/parameters/ChannelId"
+          },
+          {
+            "$ref": "#/components/parameters/MessageId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mensaje eliminado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "message": {
+                              "$ref": "#/components/schemas/ChannelMessage"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Mensaje eliminado correctamente.",
+                  "data": {
+                    "message": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d5",
+                      "content": "Este mensaje fue eliminado.",
+                      "id_channel": "65f1a2b3c4d5e6f7a8b9c0d4",
+                      "id_user": "65f1a2b3c4d5e6f7a8b9c0d3",
+                      "active": false,
+                      "createdAt": "2026-11-17T12:00:00.000Z",
+                      "updatedAt": "2026-11-17T12:05:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ObjectId inválido en la URL o el mensaje ya había sido eliminado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ya_eliminado": {
+                    "summary": "El mensaje ya estaba eliminado",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El mensaje ya fue eliminado."
+                    }
+                  },
+                  "id_invalido": {
+                    "summary": "ObjectId inválido en la URL",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "INVALID_ID",
+                      "message": "El identificador proporcionado no tiene un formato válido."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "description": "El usuario autenticado no es el autor del mensaje.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 403,
+                  "code": null,
+                  "message": "No tienes permisos para eliminar este mensaje."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El mensaje no existe, el canal no existe o no pertenece al workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "mensaje_inexistente": {
+                    "summary": "El mensaje no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Mensaje no encontrado."
+                    }
+                  },
+                  "canal_inexistente": {
+                    "summary": "El canal no existe o es de otro workspace",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Canal no encontrado en el espacio de trabajo seleccionado."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/members": {
+      "get": {
+        "tags": [
+          "Members"
+        ],
+        "summary": "Listar los miembros de un workspace",
+        "description": "Devuelve todos los miembros del workspace, con los datos del usuario poblados como `{_id, userName, email}`. Cualquier miembro del workspace puede consultarlo.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Miembros obtenidos correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "members": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/Member"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Miembros obtenidos correctamente.",
+                  "data": {
+                    "members": [
+                      {
+                        "_id": "65f1a2b3c4d5e6f7a8b9c0d1",
+                        "id_user": {
+                          "_id": "65f1a2b3c4d5e6f7a8b9c0d3",
+                          "userName": "juan_perez",
+                          "email": "juan@example.com"
+                        },
+                        "id_workspace": "65f1a2b3c4d5e6f7a8b9c0d2",
+                        "role": "owner",
+                        "active": true,
+                        "createdAt": "2026-01-15T10:30:00.000Z",
+                        "updatedAt": "2026-01-15T10:30:00.000Z"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Espacio de trabajo no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/members/leave": {
+      "delete": {
+        "tags": [
+          "Members"
+        ],
+        "summary": "Salir de un workspace (admin o user)",
+        "description": "Elimina la membresía del usuario autenticado en el workspace indicado. Válido únicamente para miembros con rol `admin` o `user`. El propietario (`owner`) no puede abandonar el workspace; únicamente puede eliminarlo.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El usuario salió del workspace correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Has salido del espacio de trabajo correctamente.",
+                  "data": {}
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "description": "El usuario no pertenece al workspace o es el propietario (`owner`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "propietario_no_puede_salir": {
+                    "summary": "El usuario es el propietario del workspace",
+                    "value": {
+                      "ok": false,
+                      "status": 403,
+                      "code": null,
+                      "message": "El propietario no puede salir del espacio de trabajo. Para hacerlo, debe eliminar el espacio de trabajo."
+                    }
+                  },
+                  "no_es_miembro": {
+                    "summary": "El usuario no pertenece al workspace",
+                    "value": {
+                      "ok": false,
+                      "status": 403,
+                      "code": null,
+                      "message": "No tienes permisos para acceder a este espacio de trabajo."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El workspace o la membresía no existen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Espacio de trabajo no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/members/{member_id}": {
+      "delete": {
+        "tags": [
+          "Members"
+        ],
+        "summary": "Eliminar a un miembro del workspace (owner o admin)",
+        "description": "Elimina una membresía del workspace. Requiere rol `owner` o `admin`. Restricciones: no se puede eliminar al `owner`, y un `admin` no puede eliminar a otro `admin` que no sea él mismo.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "$ref": "#/components/parameters/MemberId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Miembro eliminado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Miembro eliminado correctamente.",
+                  "data": {}
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "description": "Permiso denegado por el rol de la membresía objetivo o del usuario autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "eliminar_owner": {
+                    "summary": "Se intenta eliminar al propietario",
+                    "value": {
+                      "ok": false,
+                      "status": 403,
+                      "code": null,
+                      "message": "No se puede eliminar al propietario del espacio de trabajo."
+                    }
+                  },
+                  "eliminar_admin": {
+                    "summary": "Se intenta eliminar a un admin sin ser uno mismo",
+                    "value": {
+                      "ok": false,
+                      "status": 403,
+                      "code": null,
+                      "message": "No tienes permisos para eliminar a un administrador."
+                    }
+                  },
+                  "rol_insuficiente": {
+                    "summary": "El usuario autenticado no es owner ni admin",
+                    "value": {
+                      "ok": false,
+                      "status": 403,
+                      "code": null,
+                      "message": "No tienes permisos suficientes para realizar esta operación."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El workspace o la membresía no existen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "workspace_inexistente": {
+                    "summary": "El workspace no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Espacio de trabajo no encontrado."
+                    }
+                  },
+                  "membresia_inexistente": {
+                    "summary": "La membresía no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "No se encontró la membresía en este espacio de trabajo."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/members/invite": {
+      "post": {
+        "tags": [
+          "Members"
+        ],
+        "summary": "Invitar a un usuario registrado a un workspace (owner o admin)",
+        "description": "Envía por email un enlace de invitación (token JWT válido por 7 días) al usuario registrado indicado. El rol asignado puede ser `admin` o `user` (nunca `owner`). Requiere rol `owner` o `admin` en el workspace.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "Email del usuario registrado a invitar.",
+                    "example": "maria@example.com"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "admin",
+                      "user"
+                    ],
+                    "default": "user",
+                    "description": "Rol asignado al nuevo miembro (no se admite `owner`).",
+                    "example": "user"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Invitación enviada correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "invitation": {
+                              "$ref": "#/components/schemas/Invitation"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Invitación enviada correctamente.",
+                  "data": {
+                    "invitation": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d7",
+                      "id_invitedUser": "65f1a2b3c4d5e6f7a8b9c0d6",
+                      "id_workspace": "65f1a2b3c4d5e6f7a8b9c0d2",
+                      "role": "user",
+                      "active": true,
+                      "createdAt": "2026-11-17T12:00:00.000Z",
+                      "updatedAt": "2026-11-17T12:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El usuario ya es miembro del workspace, o se intentó asignar el rol `owner`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ya_miembro": {
+                    "summary": "El usuario ya pertenece al workspace",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El usuario ya forma parte de este espacio de trabajo."
+                    }
+                  },
+                  "rol_owner": {
+                    "summary": "Se intentó asignar el rol owner",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "No es posible asignar el rol de propietario en una invitación."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace no existe, o no hay un usuario registrado con el email indicado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "workspace_inexistente": {
+                    "summary": "El workspace no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Espacio de trabajo no encontrado."
+                    }
+                  },
+                  "usuario_no_registrado": {
+                    "summary": "No existe un usuario con ese email",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "No se encontró un usuario registrado con ese correo electrónico."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/members/accept-invite/{invitation_token}": {
+      "get": {
+        "tags": [
+          "Members"
+        ],
+        "summary": "Aceptar una invitación a un workspace",
+        "description": "Endpoint público (no requiere login) alcanzado desde el enlace del email de invitación. Valida el token JWT de invitación, crea la membresía y desactiva la invitación.\n",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "in": "path",
+            "name": "invitation_token",
+            "required": true,
+            "description": "Token JWT de invitación recibido por email (válido por 7 días).",
+            "schema": {
+              "type": "string",
+              "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invitación aceptada correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "member": {
+                              "$ref": "#/components/schemas/Member"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Invitación aceptada correctamente.",
+                  "data": {
+                    "member": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d8",
+                      "id_user": "65f1a2b3c4d5e6f7a8b9c0d6",
+                      "id_workspace": "65f1a2b3c4d5e6f7a8b9c0d2",
+                      "role": "user",
+                      "active": true,
+                      "createdAt": "2026-11-17T12:00:00.000Z",
+                      "updatedAt": "2026-11-17T12:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El usuario ya es miembro del workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 400,
+                  "code": null,
+                  "message": "Ya eres miembro de este espacio de trabajo."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "El token de invitación expiró o es inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "token_expirado": {
+                    "summary": "Token expirado",
+                    "value": {
+                      "ok": false,
+                      "status": 401,
+                      "code": "TOKEN_EXPIRED",
+                      "message": "La sesión o el enlace ha expirado. Por favor, solicita uno nuevo o vuelve a iniciar sesión."
+                    }
+                  },
+                  "token_invalido": {
+                    "summary": "Token inválido",
+                    "value": {
+                      "ok": false,
+                      "status": 401,
+                      "code": "INVALID_TOKEN",
+                      "message": "No autorizado. Las credenciales o el enlace proporcionado no son válidos."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La invitación no es válida, expiró, ya fue utilizada, o el usuario invitado no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "invitacion_invalida": {
+                    "summary": "Invitación inexistente, expirada o ya usada",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "La invitación no es válida, ha expirado o ya fue utilizada."
+                    }
+                  },
+                  "usuario_inexistente": {
+                    "summary": "El usuario invitado no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "No se pudo procesar la invitación."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/directMessages": {
+      "get": {
+        "tags": [
+          "Direct Messages"
+        ],
+        "summary": "Listar las conversaciones directas del usuario autenticado",
+        "description": "Devuelve la lista de conversaciones privadas del usuario autenticado, una por contacto, con el último mensaje intercambiado y su fecha (ordenadas de la más reciente a la más antigua). Requiere ser miembro del workspace indicado.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Conversaciones obtenidas correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "directConversations": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/Conversation"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Conversaciones obtenidas correctamente.",
+                  "data": {
+                    "directConversations": [
+                      {
+                        "contact": {
+                          "_id": "65f1a2b3c4d5e6f7a8b9c0d6",
+                          "userName": "maria_gomez",
+                          "email": "maria@example.com"
+                        },
+                        "lastMessage": "¿Nos juntamos mañana para el TP?",
+                        "lastMessageAt": "2026-11-17T11:45:00.000Z"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace o el usuario del token no existen en la base de datos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "workspace_inexistente": {
+                    "summary": "El workspace no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Espacio de trabajo no encontrado."
+                    }
+                  },
+                  "usuario_inexistente": {
+                    "summary": "El usuario del token no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Usuario no encontrado."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/directMessages/{user_id}": {
+      "post": {
+        "tags": [
+          "Direct Messages"
+        ],
+        "summary": "Enviar un mensaje directo",
+        "description": "Crea un mensaje directo del usuario autenticado hacia el usuario indicado en `user_id`. Requiere ser miembro del workspace y que el destinatario exista en la plataforma.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "message"
+                ],
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "description": "Contenido del mensaje directo.",
+                    "example": "¿Nos juntamos mañana para el TP?"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mensaje directo enviado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "newDirectMessage": {
+                              "$ref": "#/components/schemas/DirectMessage"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Mensaje directo enviado correctamente.",
+                  "data": {
+                    "newDirectMessage": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d9",
+                      "content": "¿Nos juntamos mañana para el TP?",
+                      "id_sender": "65f1a2b3c4d5e6f7a8b9c0d3",
+                      "id_receiver": "65f1a2b3c4d5e6f7a8b9c0d6",
+                      "active": true,
+                      "createdAt": "2026-11-17T12:00:00.000Z",
+                      "updatedAt": "2026-11-17T12:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Mensaje faltante, ObjectId inválido o JSON malformado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidJson"
+                    }
+                  ]
+                },
+                "examples": {
+                  "mensaje_faltante": {
+                    "summary": "Falta el contenido del mensaje",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "Los datos para enviar el mensaje directo están incompletos."
+                    }
+                  },
+                  "id_invalido": {
+                    "summary": "ObjectId inválido en la URL",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "INVALID_ID",
+                      "message": "El identificador proporcionado no tiene un formato válido."
+                    }
+                  },
+                  "json_malformado": {
+                    "summary": "JSON con sintaxis inválida",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "message": "El formato JSON enviado es inválido. Verifica comillas y sintaxis."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace, el destinatario o el usuario emisor no existen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "workspace_inexistente": {
+                    "summary": "El workspace no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Espacio de trabajo no encontrado."
+                    }
+                  },
+                  "destinatario_inexistente": {
+                    "summary": "No existe el usuario destinatario",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "No se encontró al usuario destinatario."
+                    }
+                  },
+                  "usuario_inexistente": {
+                    "summary": "El usuario del token no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Usuario no encontrado."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Direct Messages"
+        ],
+        "summary": "Editar el contenido de un mensaje directo",
+        "description": "Actualiza el contenido de un mensaje directo identificado por `message_id` (enviado en el body). Solo el autor (`id_sender`) puede editar el mensaje y este no debe haber sido eliminado.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "message_id",
+                  "content"
+                ],
+                "properties": {
+                  "message_id": {
+                    "type": "string",
+                    "description": "ID del mensaje directo a editar (ObjectId de MongoDB).",
+                    "example": "65f1a2b3c4d5e6f7a8b9c0d9"
+                  },
+                  "content": {
+                    "type": "string",
+                    "description": "Nuevo contenido del mensaje.",
+                    "example": "Mejor nos juntamos el jueves."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mensaje editado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "editedMessage": {
+                              "$ref": "#/components/schemas/DirectMessage"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Mensaje editado correctamente.",
+                  "data": {
+                    "editedMessage": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d9",
+                      "content": "Mejor nos juntamos el jueves.",
+                      "id_sender": "65f1a2b3c4d5e6f7a8b9c0d3",
+                      "id_receiver": "65f1a2b3c4d5e6f7a8b9c0d6",
+                      "active": true,
+                      "createdAt": "2026-11-17T12:00:00.000Z",
+                      "updatedAt": "2026-11-17T12:05:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "message_id o content faltantes, mensaje ya eliminado, ObjectId inválido o JSON malformado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidJson"
+                    }
+                  ]
+                },
+                "examples": {
+                  "campos_faltantes": {
+                    "summary": "Falta el identificador o el contenido",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El identificador del mensaje y el nuevo contenido son obligatorios."
+                    }
+                  },
+                  "mensaje_eliminado": {
+                    "summary": "Se intenta editar un mensaje eliminado",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "No se puede editar un mensaje eliminado."
+                    }
+                  },
+                  "id_invalido": {
+                    "summary": "ObjectId inválido en la URL o en message_id",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "INVALID_ID",
+                      "message": "El identificador proporcionado no tiene un formato válido."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "description": "El usuario no pertenece al workspace o no es el autor del mensaje.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "no_autor": {
+                    "summary": "No es el autor del mensaje",
+                    "value": {
+                      "ok": false,
+                      "status": 403,
+                      "code": null,
+                      "message": "No tienes permisos para editar este mensaje."
+                    }
+                  },
+                  "no_miembro": {
+                    "summary": "No pertenece al workspace",
+                    "value": {
+                      "ok": false,
+                      "status": 403,
+                      "code": null,
+                      "message": "No tienes permisos para acceder a este espacio de trabajo."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El workspace o el mensaje directo no existen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Mensaje no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Direct Messages"
+        ],
+        "summary": "Obtener el historial de mensajes con un contacto",
+        "description": "Devuelve los mensajes directos intercambiados entre el usuario autenticado y el contacto indicado, ordenados del más antiguo al más reciente. Emisor y receptor vienen poblados como `{_id, userName}`.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mensajes obtenidos correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "messages": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/DirectMessage"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Mensajes obtenidos correctamente.",
+                  "data": {
+                    "messages": [
+                      {
+                        "_id": "65f1a2b3c4d5e6f7a8b9c0d9",
+                        "content": "¿Nos juntamos mañana para el TP?",
+                        "id_sender": {
+                          "_id": "65f1a2b3c4d5e6f7a8b9c0d3",
+                          "userName": "juan_perez"
+                        },
+                        "id_receiver": {
+                          "_id": "65f1a2b3c4d5e6f7a8b9c0d6",
+                          "userName": "maria_gomez"
+                        },
+                        "active": true,
+                        "createdAt": "2026-11-17T12:00:00.000Z",
+                        "updatedAt": "2026-11-17T12:00:00.000Z"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta alguno de los identificadores de usuario o ObjectId inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ids_faltantes": {
+                    "summary": "Falta un identificador de usuario",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "Los identificadores de los usuarios son obligatorios."
+                    }
+                  },
+                  "id_invalido": {
+                    "summary": "ObjectId inválido en la URL",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "INVALID_ID",
+                      "message": "El identificador proporcionado no tiene un formato válido."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Espacio de trabajo no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/directMessages/{user_id}/{message_id}": {
+      "delete": {
+        "tags": [
+          "Direct Messages"
+        ],
+        "summary": "Eliminar un mensaje directo",
+        "description": "Realiza la baja lógica (`active: false`, reemplazando el texto por `\"Este mensaje fue eliminado.\"`) de un mensaje directo. Solo el autor (`id_sender`) puede eliminarlo.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "$ref": "#/components/parameters/UserId"
+          },
+          {
+            "$ref": "#/components/parameters/DirectMessageId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mensaje directo eliminado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "deletedMessage": {
+                              "$ref": "#/components/schemas/DirectMessage"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Mensaje eliminado correctamente.",
+                  "data": {
+                    "deletedMessage": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d9",
+                      "content": "Este mensaje fue eliminado.",
+                      "id_sender": "65f1a2b3c4d5e6f7a8b9c0d3",
+                      "id_receiver": "65f1a2b3c4d5e6f7a8b9c0d6",
+                      "active": false,
+                      "createdAt": "2026-11-17T12:00:00.000Z",
+                      "updatedAt": "2026-11-17T12:10:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador inválido o el mensaje ya había sido eliminado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ya_eliminado": {
+                    "summary": "El mensaje ya estaba eliminado",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El mensaje ya fue eliminado."
+                    }
+                  },
+                  "id_invalido": {
+                    "summary": "ObjectId inválido en la URL",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "INVALID_ID",
+                      "message": "El identificador proporcionado no tiene un formato válido."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "description": "El usuario no pertenece al workspace o no es el autor del mensaje.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "no_autor": {
+                    "summary": "No es el autor del mensaje",
+                    "value": {
+                      "ok": false,
+                      "status": 403,
+                      "code": null,
+                      "message": "No tienes permisos para eliminar este mensaje."
+                    }
+                  },
+                  "no_miembro": {
+                    "summary": "No pertenece al workspace",
+                    "value": {
+                      "ok": false,
+                      "status": 403,
+                      "code": null,
+                      "message": "No tienes permisos para acceder a este espacio de trabajo."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El workspace o el mensaje directo no existen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Mensaje no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/channels/{channel_id}": {
+      "put": {
+        "tags": [
+          "Channels"
+        ],
+        "summary": "Actualizar un canal (owner o admin)",
+        "description": "Actualiza el nombre y/o la descripción del canal indicado. Requiere rol `owner` o `admin` en el workspace.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "$ref": "#/components/parameters/ChannelId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "description": "Nuevo nombre del canal (máximo 50 caracteres).",
+                    "example": "diseño-ux"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "description": "Nueva descripción del canal (máximo 1000 caracteres).",
+                    "example": "Canal para propuestas de diseño y experiencia de usuario"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Canal actualizado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "channel": {
+                              "$ref": "#/components/schemas/Channel"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Canal actualizado correctamente.",
+                  "data": {
+                    "channel": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d4",
+                      "name": "diseño-ux",
+                      "description": "Canal para propuestas de diseño y experiencia de usuario",
+                      "id_workspace": "65f1a2b3c4d5e6f7a8b9c0d2",
+                      "createdAt": "2026-11-17T12:00:00.000Z",
+                      "updatedAt": "2026-11-17T12:15:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ObjectId inválido, JSON malformado o error de validación de Mongoose.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidJson"
+                    }
+                  ]
+                },
+                "examples": {
+                  "id_invalido": {
+                    "summary": "ObjectId inválido en la URL",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "INVALID_ID",
+                      "message": "El identificador proporcionado no tiene un formato válido."
+                    }
+                  },
+                  "validacion_mongoose": {
+                    "summary": "No cumple el esquema de Mongoose",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "VALIDATION_ERROR",
+                      "message": "Los datos enviados no cumplen con el formato requerido.",
+                      "errors": [
+                        "Path `name` is longer than the maximum allowed length (50)."
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace no existe, el canal no existe o no pertenece al workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "workspace_inexistente": {
+                    "summary": "El workspace no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Espacio de trabajo no encontrado."
+                    }
+                  },
+                  "canal_inexistente": {
+                    "summary": "El canal no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Canal no encontrado."
+                    }
+                  },
+                  "canal_ajeno": {
+                    "summary": "El canal pertenece a otro workspace",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Canal no encontrado en el espacio de trabajo seleccionado."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Channels"
+        ],
+        "summary": "Eliminar un canal (solo owner)",
+        "description": "Elimina permanentemente el canal indicado y todos sus mensajes asociados. Requiere ser el propietario (`owner`) del workspace.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "$ref": "#/components/parameters/ChannelId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Canal eliminado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Canal eliminado correctamente.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace no existe, el canal no existe o no pertenece al workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "workspace_inexistente": {
+                    "summary": "El workspace no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Espacio de trabajo no encontrado."
+                    }
+                  },
+                  "canal_inexistente": {
+                    "summary": "El canal no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Canal no encontrado."
+                    }
+                  },
+                  "canal_ajeno": {
+                    "summary": "El canal pertenece a otro workspace",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Canal no encontrado en el espacio de trabajo seleccionado."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Channels"
+        ],
+        "summary": "Listar los mensajes de un canal",
+        "description": "Devuelve los mensajes del canal indicado, ordenados del más antiguo al más reciente, con el autor poblado como `{_id, userName}`. Requiere ser miembro del workspace.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          },
+          {
+            "$ref": "#/components/parameters/ChannelId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mensajes obtenidos correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "messagesChannel": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/ChannelMessage"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Mensajes obtenidos correctamente.",
+                  "data": {
+                    "messagesChannel": [
+                      {
+                        "_id": "65f1a2b3c4d5e6f7a8b9c0d5",
+                        "content": "Hola equipo, ¿cómo están?",
+                        "id_channel": "65f1a2b3c4d5e6f7a8b9c0d4",
+                        "id_user": {
+                          "_id": "65f1a2b3c4d5e6f7a8b9c0d3",
+                          "userName": "juan_perez"
+                        },
+                        "createdAt": "2026-11-17T12:00:00.000Z",
+                        "updatedAt": "2026-11-17T12:00:00.000Z"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ObjectId inválido en la URL (workspace o canal).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 400,
+                  "code": "INVALID_ID",
+                  "message": "El identificador proporcionado no tiene un formato válido."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace no existe, el canal no existe, o el canal no pertenece al workspace indicado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "workspace_inexistente": {
+                    "summary": "El workspace no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Espacio de trabajo no encontrado."
+                    }
+                  },
+                  "canal_inexistente": {
+                    "summary": "El canal no existe",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Canal no encontrado."
+                    }
+                  },
+                  "canal_ajeno": {
+                    "summary": "El canal pertenece a otro workspace",
+                    "value": {
+                      "ok": false,
+                      "status": 404,
+                      "code": null,
+                      "message": "Canal no encontrado en el espacio de trabajo seleccionado."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/channels": {
+      "post": {
+        "tags": [
+          "Channels"
+        ],
+        "summary": "Crear un canal en un workspace",
+        "description": "Crea un nuevo canal dentro del workspace indicado. Requiere ser miembro del workspace (owner, admin o user).\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkspaceId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "description"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "description": "Nombre del canal (máximo 50 caracteres).",
+                    "example": "diseño"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "description": "Descripción del canal (máximo 1000 caracteres).",
+                    "example": "Canal para discutir temas de diseño"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Canal creado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "channel": {
+                              "$ref": "#/components/schemas/Channel"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 201,
+                  "message": "Canal creado correctamente.",
+                  "data": {
+                    "channel": {
+                      "_id": "65f1a2b3c4d5e6f7a8b9c0d4",
+                      "name": "diseño",
+                      "description": "Canal para discutir temas de diseño",
+                      "id_workspace": "65f1a2b3c4d5e6f7a8b9c0d2",
+                      "createdAt": "2026-11-17T12:00:00.000Z",
+                      "updatedAt": "2026-11-17T12:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Faltan el nombre o la descripción, ObjectId inválido, JSON malformado, o error de validación de Mongoose.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidJson"
+                    }
+                  ]
+                },
+                "examples": {
+                  "campos_faltantes": {
+                    "summary": "Faltan campos obligatorios",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El nombre, la descripción y el espacio de trabajo son obligatorios."
+                    }
+                  },
+                  "id_invalido": {
+                    "summary": "ObjectId inválido en la URL",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "INVALID_ID",
+                      "message": "El identificador proporcionado no tiene un formato válido."
+                    }
+                  },
+                  "json_malformado": {
+                    "summary": "JSON con sintaxis inválida",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "message": "El formato JSON enviado es inválido. Verifica comillas y sintaxis."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden403"
+          },
+          "404": {
+            "description": "El workspace no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": null,
+                  "message": "Espacio de trabajo no encontrado."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Registrar un nuevo usuario",
+        "description": "Crea una cuenta nueva y envía un correo de verificación al email indicado. La cuenta queda con `emailVerified: false` hasta que se confirme vía `GET /auth/verify-email/{token_email_verify}`.\n",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "userName",
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "userName": {
+                    "type": "string",
+                    "description": "Nombre de usuario único.",
+                    "example": "juan_perez"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "Email único del usuario.",
+                    "example": "juan@example.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "description": "Contraseña en texto plano (se almacena hasheada).",
+                    "example": "miPasswordSegura123"
+                  }
+                }
+              },
+              "examples": {
+                "registro_valido": {
+                  "summary": "Registro válido",
+                  "value": {
+                    "userName": "juan_perez",
+                    "email": "juan@example.com",
+                    "password": "miPasswordSegura123"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Usuario registrado correctamente (con `emailVerified: false`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UserFull"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 201,
+                  "message": "Usuario registrado con éxito. Revisa tu correo electrónico para verificar tu cuenta.",
+                  "data": {
+                    "_id": "65f1a2b3c4d5e6f7a8b9c0d1",
+                    "userName": "juan_perez",
+                    "email": "juan@example.com",
+                    "password": "$2b$10$Xk1...",
+                    "active": true,
+                    "emailVerified": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error en los datos enviados. Casos controlados: campos faltantes (\"Todos los campos son obligatorios.\"), formato de email inválido, JSON malformado o error de validación de Mongoose.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidJson"
+                    }
+                  ]
+                },
+                "examples": {
+                  "campos_faltantes": {
+                    "summary": "Faltan campos obligatorios",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "Todos los campos son obligatorios."
+                    }
+                  },
+                  "email_invalido": {
+                    "summary": "Formato de email inválido",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El formato del correo electrónico no es válido."
+                    }
+                  },
+                  "json_malformado": {
+                    "summary": "JSON con sintaxis inválida",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "message": "El formato JSON enviado es inválido. Verifica comillas y sintaxis."
+                    }
+                  },
+                  "validacion_mongoose": {
+                    "summary": "No cumple el esquema de Mongoose",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "VALIDATION_ERROR",
+                      "message": "Los datos enviados no cumplen con el formato requerido.",
+                      "errors": [
+                        "Path `userName` is required."
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El usuario o el email ya se encuentra registrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ambos_registrados": {
+                    "summary": "Usuario y email ya registrados",
+                    "value": {
+                      "ok": false,
+                      "status": 409,
+                      "code": "ALREADY_REGISTERED",
+                      "message": "Usuario ya registrado."
+                    }
+                  },
+                  "uno_registrado": {
+                    "summary": "Solo el usuario o solo el email ya registrados",
+                    "value": {
+                      "ok": false,
+                      "status": 409,
+                      "code": "ALREADY_EXISTS",
+                      "message": "Usuario o email inválidos."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Iniciar sesión",
+        "description": "Valida las credenciales del usuario (email y contraseña) y devuelve un token JWT para autenticar las demás peticiones. Requiere que el email esté verificado.\n",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "juan@example.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "example": "miPasswordSegura123"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inicio de sesión exitoso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoginData"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Inicio de sesión exitoso.",
+                  "data": {
+                    "auth_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                    "user": {
+                      "userName": "juan_perez",
+                      "email": "juan@example.com",
+                      "createdAt": "2026-01-15T10:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Faltan credenciales o el body es JSON malformado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidJson"
+                    }
+                  ]
+                },
+                "examples": {
+                  "credenciales_faltantes": {
+                    "summary": "Falta email o password",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "Debes ingresar tus credenciales para iniciar sesión."
+                    }
+                  },
+                  "json_malformado": {
+                    "summary": "JSON con sintaxis inválida",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "message": "El formato JSON enviado es inválido. Verifica comillas y sintaxis."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales inválidas (email inexistente, contraseña incorrecta o email con formato inválido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 401,
+                  "code": "INVALID_CREDENTIALS",
+                  "message": "Credenciales inválidas. Verifica tus datos e inténtalo nuevamente."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La cuenta se encuentra desactivada o el email aún no fue verificado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "email_no_verificado": {
+                    "summary": "Cuenta pendiente de verificación de email",
+                    "value": {
+                      "ok": false,
+                      "status": 403,
+                      "code": "EMAIL_NOT_VERIFIED",
+                      "message": "La cuenta aún no ha sido verificada. Revisa tu correo electrónico para activarla."
+                    }
+                  },
+                  "cuenta_inactiva": {
+                    "summary": "Cuenta desactivada",
+                    "value": {
+                      "ok": false,
+                      "status": 403,
+                      "code": "ACCOUNT_INACTIVE",
+                      "message": "La cuenta no se encuentra activa. Por favor, vuelve a activarla."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/auth/verify-email/{token_email_verify}": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Verificar el email del usuario",
+        "description": "Confirma la cuenta a partir del token JWT recibido en el email de registro. Marca `emailVerified: true` para habilitar el login.\n",
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_email_verify",
+            "required": true,
+            "description": "Token JWT de verificación recibido por email (válido por 1 día).",
+            "schema": {
+              "type": "string",
+              "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email verificado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Correo verificado correctamente. Ya puedes iniciar sesión.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El usuario no existe, la cuenta está inactiva o ya estaba verificada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "enlace_invalido": {
+                    "summary": "Usuario no encontrado o inactivo",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El enlace de verificación no es válido o ha expirado."
+                    }
+                  },
+                  "ya_verificado": {
+                    "summary": "La cuenta ya está verificada",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "ALREADY_VERIFIED",
+                      "message": "La cuenta ya se encuentra verificada."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "El token de verificación expiró o es inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "token_expirado": {
+                    "summary": "Token expirado",
+                    "value": {
+                      "ok": false,
+                      "status": 401,
+                      "code": "TOKEN_EXPIRED",
+                      "message": "La sesión o el enlace ha expirado. Por favor, solicita uno nuevo o vuelve a iniciar sesión."
+                    }
+                  },
+                  "token_invalido": {
+                    "summary": "Token inválido",
+                    "value": {
+                      "ok": false,
+                      "status": 401,
+                      "code": "INVALID_TOKEN",
+                      "message": "No autorizado. Las credenciales o el enlace proporcionado no son válidos."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/auth/resend-verification": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Reenviar el email de verificación",
+        "description": "Envía un nuevo email de verificación a la cuenta indicada, si existe, está activa y aún no está verificada. La respuesta es genérica para no revelar si el email existe.\n",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "juan@example.com"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Procesado (el email se envía solo si la cuenta está pendiente de verificación).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Si el correo ingresado corresponde a una cuenta pendiente de verificación, recibirás un nuevo enlace.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Email faltante, con formato inválido, o la cuenta ya está verificada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "email_invalido": {
+                    "summary": "Email faltante o con formato inválido",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "INVALID_EMAIL",
+                      "message": "Debes ingresar un correo electrónico con formato válido."
+                    }
+                  },
+                  "ya_verificado": {
+                    "summary": "La cuenta ya está verificada",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "ALREADY_VERIFIED",
+                      "message": "La cuenta ya se encuentra verificada."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Solicitar recuperación de contraseña",
+        "description": "Envía un email con un enlace/token para restablecer la contraseña (válido por 1 hora). La respuesta es genérica para no revelar si el email existe.\n",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "juan@example.com"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Procesado (el email se envía solo si la cuenta existe y está activa).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Si el correo existe en nuestro sistema, recibirás un enlace para restablecer tu contraseña.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Email faltante o con formato inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 400,
+                  "code": null,
+                  "message": "Debes ingresar un correo electrónico con formato válido."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Restablecer la contraseña",
+        "description": "Actualiza la contraseña usando el token JWT recibido en el email de recuperación. Las contraseñas nuevas y su confirmación deben coincidir.\n",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token",
+                  "newPassword",
+                  "confirmNewPassword"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "description": "Token JWT de recuperación recibido por email (válido por 1 hora).",
+                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "format": "password",
+                    "example": "nuevaPasswordSegura456"
+                  },
+                  "confirmNewPassword": {
+                    "type": "string",
+                    "format": "password",
+                    "example": "nuevaPasswordSegura456"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Contraseña actualizada correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Contraseña actualizada correctamente.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos faltantes, contraseñas que no coinciden, JSON malformado, o usuario inexistente/inactivo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidJson"
+                    }
+                  ]
+                },
+                "examples": {
+                  "campos_faltantes": {
+                    "summary": "Faltan campos de contraseña",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "Debes completar todos los campos de contraseña."
+                    }
+                  },
+                  "no_coinciden": {
+                    "summary": "Las contraseñas no coinciden",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "Las contraseñas ingresadas no coinciden."
+                    }
+                  },
+                  "enlace_invalido": {
+                    "summary": "El usuario del token no existe o está inactivo",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "No se pudo procesar el cambio de contraseña. El enlace no es válido o ha expirado."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token inválido, expirado, o sin los datos esperados (email/userName).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "token_sin_datos": {
+                    "summary": "El token no contiene email o userName",
+                    "value": {
+                      "ok": false,
+                      "status": 401,
+                      "code": "INVALID_TOKEN",
+                      "message": "El enlace de recuperación no es válido o ha expirado."
+                    }
+                  },
+                  "token_expirado": {
+                    "summary": "Token expirado",
+                    "value": {
+                      "ok": false,
+                      "status": 401,
+                      "code": "TOKEN_EXPIRED",
+                      "message": "La sesión o el enlace ha expirado. Por favor, solicita uno nuevo o vuelve a iniciar sesión."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/auth/reactivate-account": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Solicitar reactivación de cuenta desactivada",
+        "description": "Valida que el correo exista en la base de datos y corresponda a una cuenta inactiva (`active: false`), y envía un correo electrónico con un token JWT para reactivar la cuenta (válido por 1 día).\n",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "juan@example.com"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Correo de reactivación enviado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Se ha enviado un correo electrónico con el enlace para reactivar tu cuenta.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Email con formato inválido o la cuenta ya se encuentra activa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "email_invalido": {
+                    "summary": "Email faltante o con formato inválido",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "INVALID_EMAIL",
+                      "message": "Debes ingresar un correo electrónico con formato válido."
+                    }
+                  },
+                  "ya_activa": {
+                    "summary": "La cuenta ya está activa",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "ALREADY_ACTIVE",
+                      "message": "La cuenta ya se encuentra activa."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un usuario registrado con ese correo electrónico.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "ok": false,
+                  "status": 404,
+                  "code": "USER_NOT_FOUND",
+                  "message": "No existe ningún usuario registrado con ese correo electrónico."
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    },
+    "/auth/reactivate-account/{token_reactivate}": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Confirmar reactivación de cuenta mediante token",
+        "description": "Verifica el token JWT enviado por correo electrónico y vuelve a activar la cuenta del usuario (`active: true`) para permitirle iniciar sesión nuevamente.\n",
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_reactivate",
+            "required": true,
+            "description": "Token JWT de reactivación recibido por email (válido por 1 día).",
+            "schema": {
+              "type": "string",
+              "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cuenta reactivada correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope"
+                },
+                "example": {
+                  "ok": true,
+                  "status": 200,
+                  "message": "Cuenta reactivada correctamente. Ya puedes iniciar sesión.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El usuario no existe o la cuenta ya estaba activa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "enlace_invalido": {
+                    "summary": "Usuario no encontrado",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": null,
+                      "message": "El enlace de reactivación no es válido o ha expirado."
+                    }
+                  },
+                  "ya_activa": {
+                    "summary": "La cuenta ya está activa",
+                    "value": {
+                      "ok": false,
+                      "status": 400,
+                      "code": "ALREADY_ACTIVE",
+                      "message": "La cuenta ya se encuentra activa."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "El token de reactivación expiró o es inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "token_expirado": {
+                    "summary": "Token expirado",
+                    "value": {
+                      "ok": false,
+                      "status": 401,
+                      "code": "TOKEN_EXPIRED",
+                      "message": "La sesión o el enlace ha expirado. Por favor, solicita uno nuevo o vuelve a iniciar sesión."
+                    }
+                  },
+                  "token_invalido": {
+                    "summary": "Token inválido",
+                    "value": {
+                      "ok": false,
+                      "status": 401,
+                      "code": "INVALID_TOKEN",
+                      "message": "No autorizado. Las credenciales o el enlace proporcionado no son válidos."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError500"
+          }
+        }
+      }
+    }
+  }
+}
