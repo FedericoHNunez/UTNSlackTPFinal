@@ -34,6 +34,11 @@ const requestLogSchema = new mongoose.Schema(
         user_id: {
             type: String,
             default: null
+        },
+        body: {
+            type: String,
+            default: null,
+            select: false
         }
     },
     {

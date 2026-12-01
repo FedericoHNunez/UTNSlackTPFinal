@@ -8,7 +8,8 @@ const ENVIRONMENT = {
     EMAIL_USER: process.env.EMAIL_USER,
     EMAIL_PASSWORD: process.env.EMAIL_PASSWORD,
     URL_BACKEND: process.env.URL_BACKEND,
-    URL_FRONTEND: process.env.URL_FRONTEND
+    URL_FRONTEND: process.env.URL_FRONTEND,
+    TOKEN_REQUESTLOG: process.env.TOKEN_REQUESTLOG
 }
 
 export default ENVIRONMENT;

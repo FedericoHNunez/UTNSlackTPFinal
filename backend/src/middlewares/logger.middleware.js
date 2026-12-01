@@ -1,12 +1,21 @@
 import requestLogModel from "../models/requestLog.model.js";
+import { encryptRequestLogBody } from "../helpers/encryption.helper.js";
 
 const loggerMiddleware = (req, res, next) => {
     const start = Date.now();
 
     // Se registra al terminar la respuesta para tener el statusCode real,
-    // el tiempo de ejecucion y el req.user ya seteado por el authMiddleware
+    // el tiempo de ejecucion, el req.body parseado y el req.user seteado por authMiddleware
     res.on("finish", () => {
         try {
+            let encryptedBody = null;
+            try {
+                encryptedBody = encryptRequestLogBody(req.body);
+            } catch (encryptionError) {
+                // Si falla la encriptacion, jamas se guarda el body en texto plano
+                console.error("Error encriptando body en request log:", encryptionError.message);
+            }
+
             requestLogModel.create({
                 ip: req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip,
                 url: req.originalUrl,
@@ -15,7 +24,8 @@ const loggerMiddleware = (req, res, next) => {
                 statusCode: res.statusCode,
                 responseTimeMs: Date.now() - start,
                 timestamp: new Date(),
-                user_id: req.user?.id ?? null
+                user_id: req.user?.id ?? null,
+                body: encryptedBody
             }).catch(error => console.error("Error guardando request log:", error));
         } catch (error) {
             // el logger jamas rompe la peticion del cliente
