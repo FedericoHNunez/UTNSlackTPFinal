@@ -3,6 +3,10 @@ import { encryptRequestLogBody } from "../helpers/encryption.helper.js";
 import { getClientSystemInfo } from "../helpers/clientInfo.helper.js";
 
 const loggerMiddleware = (req, res, next) => {
+    if (req.method === "OPTIONS") {
+        return next();
+    }
+
     const start = Date.now();
 
     // Se registra al terminar la respuesta para tener el statusCode real,

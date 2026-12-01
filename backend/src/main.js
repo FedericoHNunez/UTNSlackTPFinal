@@ -22,10 +22,10 @@ connectMongoDB();
 
 const PORT = ENVIRONMENT.PORT;
 const app = express();
+app.use(cors({ maxAge: 86400 }));
 app.use(connectMongoDBMiddleware)
 // Logger de consultas (MongoDB, fire-and-forget, con body encriptado)
 app.use(loggerMiddleware)
-app.use(cors());
 app.use(express.json());
 
 // Middleware to catch JSON format errors (SyntaxError)
