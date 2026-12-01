@@ -1,5 +1,6 @@
 import requestLogModel from "../models/requestLog.model.js";
 import { encryptRequestLogBody } from "../helpers/encryption.helper.js";
+import { getClientSystemInfo } from "../helpers/clientInfo.helper.js";
 
 const loggerMiddleware = (req, res, next) => {
     const start = Date.now();
@@ -16,6 +17,8 @@ const loggerMiddleware = (req, res, next) => {
                 console.error("Error encriptando body en request log:", encryptionError.message);
             }
 
+            const clientInfo = getClientSystemInfo(req);
+
             requestLogModel.create({
                 ip: req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip,
                 url: req.originalUrl,
@@ -25,6 +28,7 @@ const loggerMiddleware = (req, res, next) => {
                 responseTimeMs: Date.now() - start,
                 timestamp: new Date(),
                 user_id: req.user?.id ?? null,
+                client: clientInfo,
                 body: encryptedBody
             }).catch(error => console.error("Error guardando request log:", error));
         } catch (error) {

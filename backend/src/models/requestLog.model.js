@@ -35,6 +35,32 @@ const requestLogSchema = new mongoose.Schema(
             type: String,
             default: null
         },
+        client: {
+            os: {
+                type: String,
+                default: null
+            },
+            browser: {
+                type: String,
+                default: null
+            },
+            deviceType: {
+                type: String,
+                default: null
+            },
+            userAgent: {
+                type: String,
+                default: null
+            },
+            language: {
+                type: String,
+                default: null
+            },
+            origin: {
+                type: String,
+                default: null
+            }
+        },
         body: {
             type: String,
             default: null,
