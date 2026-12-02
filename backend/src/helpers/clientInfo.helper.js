@@ -107,4 +107,3 @@ function detectDeviceType(ua, chMobile) {
     return "desktop";
 }
 
-export default getClientSystemInfo;

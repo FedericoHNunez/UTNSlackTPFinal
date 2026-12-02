@@ -5,15 +5,11 @@ import { isValidEmail } from "../helpers/emailHelpers/emailvalidation.helper.js"
 import tokenHelper from "../helpers/authHelpers/token.helper.js";
 import emailFormater from "../helpers/emailHelpers/emailFormater.helper.js";
 import mailer_transporter from "../config/mailer.config.js";
-import ENVIRONMENT from "../config/environment.config.js"
 
 class AuthService {
     async registerUser(userName, email, password) {
         if (!userName || !email || !password) {
-            throw new ServerError(
-                "Todos los campos son obligatorios.",
-                400
-            );
+            throw new ServerError("Todos los campos son obligatorios.", 400);
         }
 
         if (!isValidEmail(email)) {
@@ -22,7 +18,8 @@ class AuthService {
 
         const userEmailExist = await userRepository.getByEmail(email);
         const userNameExist = await userRepository.getByUserName(userName);
-        
+
+        // Distingue si la cuenta exacta ya existe o si solo colisiona usuario/correo
         if (userNameExist && userEmailExist) {
             throw new ServerError("Usuario ya registrado.", 409, "ALREADY_REGISTERED");
         }
@@ -32,45 +29,51 @@ class AuthService {
 
         const hashedPassword = await hashPassword(password);
         const user = await userRepository.create({ userName, email, password: hashedPassword });
-        const verify_email_token = tokenHelper.createVerifyEmailToken(
-            {
-                email: user.email
-            },
-            "1d"
-        );
+        const verify_email_token = tokenHelper.createVerifyEmailToken({ email: user.email }, "1d");
+
         const verifyEmail = await emailFormater(
             user.userName,
             user.email,
             verify_email_token,
-            "Confirmación de Registro en Slak",
-            "verifyEmail",
-
+            "Confirmación de Registro en Slack",
+            "verifyEmail"
         );
         await mailer_transporter.sendMail(verifyEmail);
+
         return user;
     }
 
     async loginUser(email, password) {
         if (!email || !password) {
-            throw new ServerError(
-                "Debes ingresar tus credenciales para iniciar sesión.",
-                400
-            );
+            throw new ServerError("Debes ingresar tus credenciales para iniciar sesión.", 400);
         }
 
         if (!isValidEmail(email)) {
-            throw new ServerError("Credenciales inválidas. Verifica tus datos e inténtalo nuevamente.", 401, "INVALID_CREDENTIALS");
+            throw new ServerError(
+                "Credenciales inválidas. Verifica tus datos e inténtalo nuevamente.",
+                401,
+                "INVALID_CREDENTIALS"
+            );
         }
 
         const user = await userRepository.getByEmail(email);
-
         if (!user) {
-            throw new ServerError("Credenciales inválidas. Verifica tus datos e inténtalo nuevamente.", 401, "INVALID_CREDENTIALS");
+            throw new ServerError(
+                "Credenciales inválidas. Verifica tus datos e inténtalo nuevamente.",
+                401,
+                "INVALID_CREDENTIALS"
+            );
         }
+
         const userPasswordMatch = await compareHash(password, user.password);
         if (!userPasswordMatch) {
-            throw new ServerError("Credenciales inválidas. Verifica tus datos e inténtalo nuevamente.", 401, "INVALID_CREDENTIALS");
+            throw new ServerError(
+                "Credenciales inválidas. Verifica tus datos e inténtalo nuevamente.",
+                401,
+                "INVALID_CREDENTIALS"
+            );
         }
+
         if (!user.active) {
             throw new ServerError(
                 "La cuenta no se encuentra activa. Por favor, vuelve a activarla.",
@@ -78,6 +81,7 @@ class AuthService {
                 "ACCOUNT_INACTIVE"
             );
         }
+
         if (!user.emailVerified) {
             throw new ServerError(
                 "La cuenta aún no ha sido verificada. Revisa tu correo electrónico para activarla.",
@@ -85,18 +89,17 @@ class AuthService {
                 "EMAIL_NOT_VERIFIED"
             );
         }
-        const auth_token = tokenHelper.createLoginToken(
-            {
-                _id: user._id,
-                email: user.email,
-                userName: user.userName
-            }
-        );
+
+        const auth_token = tokenHelper.createLoginToken({
+            _id: user._id,
+            email: user.email,
+            userName: user.userName,
+        });
 
         const userData = {
             userName: user.userName,
             email: user.email,
-            createdAt: user.createdAt
+            createdAt: user.createdAt,
         };
 
         return { auth_token, user: userData };
@@ -111,51 +114,58 @@ class AuthService {
         if (userFound.emailVerified) {
             throw new ServerError("La cuenta ya se encuentra verificada.", 400, "ALREADY_VERIFIED");
         }
-        const userVerified = await userRepository.updateById(
-            userFound._id,
-            { emailVerified: true }
-        );
+
+        const userVerified = await userRepository.updateById(userFound._id, {
+            emailVerified: true,
+        });
         return userVerified.userName;
     }
 
     async resendVerificationEmail(email) {
         if (!email || !isValidEmail(email)) {
-            throw new ServerError("Debes ingresar un correo electrónico con formato válido.", 400, "INVALID_EMAIL");
+            throw new ServerError(
+                "Debes ingresar un correo electrónico con formato válido.",
+                400,
+                "INVALID_EMAIL"
+            );
         }
+
         const user = await userRepository.getByEmail(email);
+        // Retorno silencioso si no existe o está inactivo para evitar enumeración de cuentas
         if (!user || !user.active) {
             return;
         }
+
         if (user.emailVerified) {
             throw new ServerError("La cuenta ya se encuentra verificada.", 400, "ALREADY_VERIFIED");
         }
-        const verify_email_token = tokenHelper.createVerifyEmailToken(
-            { email: user.email },
-            "7d"
-        );
+
+        const verify_email_token = tokenHelper.createVerifyEmailToken({ email: user.email }, "7d");
         const verifyEmail = await emailFormater(
             user.userName,
             user.email,
             verify_email_token,
-            "Confirmación de Registro en Slak",
+            "Confirmación de Registro en Slack",
             "verifyEmail"
         );
         await mailer_transporter.sendMail(verifyEmail);
-        return;
     }
 
     async resetPassword(email) {
-
         if (!email || !isValidEmail(email)) {
             throw new ServerError("Debes ingresar un correo electrónico con formato válido.", 400);
         }
+
         const user = await userRepository.getByEmail(email);
-        if (!user || !user.active) return;
+        // Retorno silencioso si no existe o está inactivo para evitar enumeración de cuentas
+        if (!user || !user.active) {
+            return;
+        }
 
         const resetPasswordToken = tokenHelper.createVerifyEmailToken(
             {
                 email: user.email,
-                userName: user.userName
+                userName: user.userName,
             },
             "1h"
         );
@@ -163,14 +173,11 @@ class AuthService {
             user.userName,
             user.email,
             resetPasswordToken,
-            "Reinicio de Contraseña en Slak",
-            "resetpasswordEmail",
-
+            "Reinicio de Contraseña en Slack",
+            "resetpasswordEmail"
         );
         await mailer_transporter.sendMail(resetPasswordEmail);
-        return;
     }
-
 
     async changePassword(email, userName, newPassword, confirmNewPassword) {
         if (!email || !userName) {
@@ -182,15 +189,19 @@ class AuthService {
         if (newPassword !== confirmNewPassword) {
             throw new ServerError("Las contraseñas ingresadas no coinciden.", 400);
         }
+
         const userFound = await userRepository.getByEmail(email);
         if (!userFound || !userFound.active) {
-            throw new ServerError("No se pudo procesar el cambio de contraseña. El enlace no es válido o ha expirado.", 400);
+            throw new ServerError(
+                "No se pudo procesar el cambio de contraseña. El enlace no es válido o ha expirado.",
+                400
+            );
         }
+
         const hashedPassword = await hashPassword(newPassword);
-        const userUpdated = await userRepository.updateById(
-            userFound._id,
-            { password: hashedPassword }
-        );
+        const userUpdated = await userRepository.updateById(userFound._id, {
+            password: hashedPassword,
+        });
         return userUpdated.userName;
     }
 
@@ -213,63 +224,38 @@ class AuthService {
         }
 
         if (user.active) {
-            throw new ServerError(
-                "La cuenta ya se encuentra activa.",
-                400,
-                "ALREADY_ACTIVE"
-            );
+            throw new ServerError("La cuenta ya se encuentra activa.", 400, "ALREADY_ACTIVE");
         }
 
-        const reactivate_token = tokenHelper.createVerifyEmailToken(
-            { email: user.email },
-            "1d"
-        );
-
+        const reactivate_token = tokenHelper.createVerifyEmailToken({ email: user.email }, "1d");
         const reactivateEmail = await emailFormater(
             user.userName,
             user.email,
             reactivate_token,
-            "Reactivación de Cuenta en Slak",
+            "Reactivación de Cuenta en Slack",
             "reactivateAccountEmail"
         );
 
         await mailer_transporter.sendMail(reactivateEmail);
-        return;
     }
 
     async reactivateAccount(email) {
         if (!email) {
-            throw new ServerError(
-                "El enlace de reactivación no es válido o ha expirado.",
-                401,
-                "INVALID_TOKEN"
-            );
+            throw new ServerError("El enlace de reactivación no es válido o ha expirado.", 401, "INVALID_TOKEN");
         }
 
         const userFound = await userRepository.getByEmail(email);
         if (!userFound) {
-            throw new ServerError(
-                "El enlace de reactivación no es válido o ha expirado.",
-                400
-            );
+            throw new ServerError("El enlace de reactivación no es válido o ha expirado.", 400);
         }
 
         if (userFound.active) {
-            throw new ServerError(
-                "La cuenta ya se encuentra activa.",
-                400,
-                "ALREADY_ACTIVE"
-            );
+            throw new ServerError("La cuenta ya se encuentra activa.", 400, "ALREADY_ACTIVE");
         }
 
-        const userReactivated = await userRepository.updateById(
-            userFound._id,
-            { active: true }
-        );
-
+        const userReactivated = await userRepository.updateById(userFound._id, { active: true });
         return userReactivated.userName;
     }
-
 }
 
 const authService = new AuthService();

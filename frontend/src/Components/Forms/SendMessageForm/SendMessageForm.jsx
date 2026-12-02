@@ -19,7 +19,7 @@ export const SendMessageForm = () => {
         if (create_message_response?.data?.message) {
             resetForm();
         }
-    }, [create_message_response]);
+    }, [create_message_response, resetForm]);
 
     const handleSubmit = (event) => {
         event.preventDefault();

@@ -1,35 +1,36 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import useForm from "../../hooks/useForm.js";
 import { MembersContext } from "../../Context/MembersContext/MembersContext.jsx";
 import { Modal } from "./Modal.jsx";
 
-export const InviteMemberModal = ({
-    isOpen = false,
-    onClose,
-    workspaceName
-}) => {
+export const InviteMemberModal = ({ isOpen = false, onClose, workspaceName }) => {
     const { workspace_id } = useParams();
     const {
         invite_member_response,
         invite_member_loading,
         invite_member_error,
-        handleInviteMember
+        handleInviteMember,
     } = useContext(MembersContext);
 
     const [hasSubmitted, setHasSubmitted] = useState(false);
     const [isButtonLocked, setIsButtonLocked] = useState(false);
     const submittingRef = useRef(false);
-    const initial_form = { email: "", role: "user" };
-    const { formState, handleChangeInput, resetForm } = useForm(initial_form);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
 
-    const handleClose = () => {
+    const { formState, handleChangeInput, resetForm } = useForm({
+        email: "",
+        role: "user",
+    });
+
+    const handleClose = useCallback(() => {
         submittingRef.current = false;
         setIsButtonLocked(false);
         setHasSubmitted(false);
         resetForm();
-        if (onClose) onClose();
-    };
+        onCloseRef.current?.();
+    }, [resetForm]);
 
     useEffect(() => {
         if (!isOpen) {
@@ -64,7 +65,8 @@ export const InviteMemberModal = ({
         hasSubmitted,
         invite_member_response,
         invite_member_loading,
-        invite_member_error
+        invite_member_error,
+        handleClose,
     ]);
 
     const handleSubmit = (e) => {
@@ -74,11 +76,7 @@ export const InviteMemberModal = ({
         submittingRef.current = true;
         setIsButtonLocked(true);
         setHasSubmitted(true);
-        handleInviteMember(
-            formState.email.trim(),
-            formState.role,
-            workspace_id
-        );
+        handleInviteMember(formState.email.trim(), formState.role, workspace_id);
     };
 
     return (
@@ -94,9 +92,7 @@ export const InviteMemberModal = ({
 
             <form className="login-form" method="POST" onSubmit={handleSubmit}>
                 <div className="login-field">
-                    <label htmlFor="invite-member-email">
-                        Correo electrónico
-                    </label>
+                    <label htmlFor="invite-member-email">Correo electrónico</label>
                     <input
                         type="email"
                         id="invite-member-email"
@@ -104,9 +100,9 @@ export const InviteMemberModal = ({
                         placeholder="nombre@empresa.com"
                         value={formState.email}
                         onChange={handleChangeInput}
-                        autocomplete="email"
-                        autocorrect="off"
-                        autocapitalize="none"
+                        autoComplete="email"
+                        autoCorrect="off"
+                        autoCapitalize="none"
                         spellCheck="false"
                         required
                     />
@@ -165,9 +161,7 @@ export const InviteMemberModal = ({
                         className="login-submit-btn"
                         disabled={isButtonLocked || invite_member_loading}
                     >
-                        {invite_member_loading
-                            ? "Enviando..."
-                            : "Enviar invitación"}
+                        {invite_member_loading ? "Enviando..." : "Enviar invitación"}
                     </button>
                 </div>
             </form>

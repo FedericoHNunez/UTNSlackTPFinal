@@ -1,32 +1,30 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { WorkspaceContext } from "../../Context/WorkspaceContext/WorkspaceContext.jsx";
 import { Modal } from "./Modal.jsx";
 
-export const DeleteWorkspaceModal = ({
-    isOpen = false,
-    onClose,
-    workspaceName
-}) => {
+export const DeleteWorkspaceModal = ({ isOpen = false, onClose, workspaceName }) => {
     const { workspace_id } = useParams();
     const navigate = useNavigate();
     const {
         delete_workspace_loading,
         delete_workspace_error,
         delete_workspace_response,
-        handleDeleteWorkspace
+        handleDeleteWorkspace,
     } = useContext(WorkspaceContext);
 
     const [hasSubmitted, setHasSubmitted] = useState(false);
     const [isButtonLocked, setIsButtonLocked] = useState(false);
     const submittingRef = useRef(false);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
 
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         submittingRef.current = false;
         setIsButtonLocked(false);
         setHasSubmitted(false);
-        if (onClose) onClose();
-    };
+        onCloseRef.current?.();
+    }, []);
 
     useEffect(() => {
         if (!isOpen) {
@@ -62,7 +60,9 @@ export const DeleteWorkspaceModal = ({
         hasSubmitted,
         delete_workspace_response,
         delete_workspace_loading,
-        delete_workspace_error
+        delete_workspace_error,
+        handleClose,
+        navigate,
     ]);
 
     const handleConfirmDelete = (e) => {
@@ -129,9 +129,7 @@ export const DeleteWorkspaceModal = ({
                         className="login-submit-btn channel-header-delete-btn"
                         disabled={isButtonLocked || delete_workspace_loading}
                     >
-                        {delete_workspace_loading
-                            ? "Eliminando..."
-                            : "Eliminar espacio"}
+                        {delete_workspace_loading ? "Eliminando..." : "Eliminar espacio"}
                     </button>
                 </div>
             </form>

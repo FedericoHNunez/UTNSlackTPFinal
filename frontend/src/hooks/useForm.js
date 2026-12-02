@@ -1,30 +1,24 @@
-import { useState } from "react"
+import { useCallback, useRef, useState } from "react";
 
+// Gestiona el estado controlado de formularios y su reinicio
 function useForm(initial_state) {
+    const [formState, setFormState] = useState(initial_state);
+    const initialStateRef = useRef(initial_state);
 
-    const [formState, setFormState] = useState(initial_state)
+    const handleChangeInput = useCallback((event) => {
+        const { name, value } = event.target;
+        setFormState((prevState) => ({ ...prevState, [name]: value }));
+    }, []);
 
-    function handleChangeInput(event) {
-        const input = event.target
-        const field_name = input.name
-        const field_value = input.value
-
-        setFormState(
-            (prevState) => {
-                return { ...prevState, [field_name]: field_value }
-            }
-        )
-    }
-
-    function resetForm() {
-        setFormState(initial_state)
-    }
+    const resetForm = useCallback(() => {
+        setFormState(initialStateRef.current);
+    }, []);
 
     return {
         formState,
         handleChangeInput,
-        resetForm
-    }
+        resetForm,
+    };
 }
 
-export default useForm
+export default useForm;

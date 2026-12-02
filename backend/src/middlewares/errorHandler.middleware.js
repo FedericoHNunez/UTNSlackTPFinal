@@ -1,5 +1,6 @@
+// Manejador global de errores (requiere los 4 argumentos de Express)
 function errorHandler(error, req, res, next) {
-    // Error controlado
+    // Error controlado de negocio (ServerError)
     if (error.status) {
         return res.status(error.status).json({
             ok: false,
@@ -8,7 +9,8 @@ function errorHandler(error, req, res, next) {
             message: error.message,
         });
     }
-    // Error de Token expirado en JWT
+
+    // Token JWT expirado
     if (error.name === "TokenExpiredError") {
         return res.status(401).json({
             ok: false,
@@ -18,7 +20,7 @@ function errorHandler(error, req, res, next) {
         });
     }
 
-    // Error de Token inválido en JWT (firma inválida, malformado, etc.)
+    // Token JWT inválido o malformado
     if (error.name === "JsonWebTokenError" || error.name === "NotBeforeError") {
         return res.status(401).json({
             ok: false,
@@ -28,7 +30,7 @@ function errorHandler(error, req, res, next) {
         });
     }
 
-    // Error de ID inválido en Mongoose (CastError)
+    // ObjectId con formato inválido en Mongoose
     if (error.name === "CastError") {
         return res.status(400).json({
             ok: false,
@@ -38,7 +40,7 @@ function errorHandler(error, req, res, next) {
         });
     }
 
-    // Error de validación de esquemas en Mongoose (ValidationError)
+    // Error de validación de esquema en Mongoose
     if (error.name === "ValidationError") {
         const messages = Object.values(error.errors).map((err) => err.message);
         return res.status(400).json({
@@ -50,7 +52,6 @@ function errorHandler(error, req, res, next) {
         });
     }
 
-    // Error no controlado
     console.error("Error no controlado:", error);
     return res.status(500).json({
         ok: false,
@@ -58,6 +59,6 @@ function errorHandler(error, req, res, next) {
         code: "INTERNAL_SERVER_ERROR",
         message: "Ocurrió un error interno en el servidor. Inténtalo de nuevo más tarde.",
     });
-};
+}
 
 export default errorHandler;

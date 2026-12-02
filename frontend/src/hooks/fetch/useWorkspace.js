@@ -1,32 +1,35 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import useRequest from "./useRequest.js";
 import {
     getWorkspaceByUserService,
     createWorkspaceService,
     inviteNewUserService,
     editWorkspaceService,
-    deleteWorkspaceService
+    deleteWorkspaceService,
 } from "../../services/workspaceService.js";
 
 export const useGetWorkspaceList = (userToken) => {
     const { loading, error, response, sendRequest } = useRequest();
 
-    const getWorkspaceList = (showLoading = true) => {
-        if (userToken) {
-            return sendRequest(() => getWorkspaceByUserService(userToken), showLoading);
-        }
-        return Promise.resolve();
-    };
+    const getWorkspaceList = useCallback(
+        (showLoading = true) => {
+            if (userToken) {
+                return sendRequest(() => getWorkspaceByUserService(userToken), showLoading);
+            }
+            return Promise.resolve();
+        },
+        [userToken, sendRequest]
+    );
 
     useEffect(() => {
         getWorkspaceList();
-    }, [userToken]);
+    }, [getWorkspaceList]);
 
     return {
         get_workspace_loading: loading,
         get_workspace_error: error,
         get_workspace_response: response,
-        getWorkspaceList
+        getWorkspaceList,
     };
 };
 
@@ -41,7 +44,7 @@ export const useCreateWorkspace = () => {
         create_workspace_loading: loading,
         create_workspace_error: error,
         create_workspace_response: response,
-        createWorkspace
+        createWorkspace,
     };
 };
 
@@ -56,7 +59,7 @@ export const useInviteNewUser = () => {
         invite_new_user_loading: loading,
         invite_new_user_error: error,
         invite_new_user_response: response,
-        inviteNewUser
+        inviteNewUser,
     };
 };
 
@@ -71,7 +74,7 @@ export const useEditWorkspace = () => {
         edit_workspace_loading: loading,
         edit_workspace_error: error,
         edit_workspace_response: response,
-        editWorkspace
+        editWorkspace,
     };
 };
 
@@ -86,6 +89,6 @@ export const useDeleteWorkspace = () => {
         delete_workspace_loading: loading,
         delete_workspace_error: error,
         delete_workspace_response: response,
-        deleteWorkspace
+        deleteWorkspace,
     };
 };

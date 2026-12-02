@@ -4,23 +4,22 @@ import { SpinnerLoading } from "../../Components/Ui/SpinnerLoading/SpinnerLoadin
 import { MessagesChannelHeader } from "../../Components/Channel/MessagesChannelHeader/MessagesChannelHeader.jsx";
 import { MessageList } from "../../Components/Channel/MessageList/MessageList.jsx";
 import { SendMessageForm } from "../../Components/Forms/SendMessageForm/SendMessageForm.jsx";
-import "./MessagesChannelScreen.css"
+import "./MessagesChannelScreen.css";
+
 export const MessagesChannelScreen = () => {
     const { get_message_loading } = useContext(MessagesContext);
-    return (
-        <>
-            <div className="mesages-channel-container">
 
-                {get_message_loading
-                    ? <SpinnerLoading text="Cargando mensajes del canal..." fullScreen={true} />
-                    : 
-                    <>
+    return (
+        <div className="mesages-channel-container">
+            {get_message_loading ? (
+                <SpinnerLoading text="Cargando mensajes del canal..." fullScreen={true} />
+            ) : (
+                <>
                     <MessagesChannelHeader />
                     <MessageList />
                     <SendMessageForm />
-                    </>
-                }
-            </div>
-        </>
+                </>
+            )}
+        </div>
     );
 };

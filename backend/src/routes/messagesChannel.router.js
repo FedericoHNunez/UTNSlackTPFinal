@@ -1,9 +1,9 @@
 import express from 'express';
 import messagesChannelController from '../controllers/messagesChannel.controller.js';
 
-const MessagesChannelRouter = express.Router({ mergeParams: true });
+const messagesChannelRouter = express.Router({ mergeParams: true });
 
-MessagesChannelRouter.post('/', messagesChannelController.createMessage);
+messagesChannelRouter.post('/', messagesChannelController.createMessage);
 /**
  * @openapi
  * /workspaces/{workspace_id}/channels/{channel_id}/messages:
@@ -124,7 +124,7 @@ MessagesChannelRouter.post('/', messagesChannelController.createMessage);
  *       500:
  *         $ref: '#/components/responses/ServerError500'
  */
-MessagesChannelRouter.put('/:message_id', messagesChannelController.updateMessageById);
+messagesChannelRouter.put('/:message_id', messagesChannelController.updateMessageById);
 /**
  * @openapi
  * /workspaces/{workspace_id}/channels/{channel_id}/messages/{message_id}:
@@ -246,7 +246,7 @@ MessagesChannelRouter.put('/:message_id', messagesChannelController.updateMessag
  *       500:
  *         $ref: '#/components/responses/ServerError500'
  */
-MessagesChannelRouter.delete('/:message_id', messagesChannelController.deleteMessageById);
+messagesChannelRouter.delete('/:message_id', messagesChannelController.deleteMessageById);
 /**
  * @openapi
  * /workspaces/{workspace_id}/channels/{channel_id}/messages/{message_id}:
@@ -348,4 +348,4 @@ MessagesChannelRouter.delete('/:message_id', messagesChannelController.deleteMes
  *       500:
  *         $ref: '#/components/responses/ServerError500'
  */
-export default MessagesChannelRouter;
+export default messagesChannelRouter;

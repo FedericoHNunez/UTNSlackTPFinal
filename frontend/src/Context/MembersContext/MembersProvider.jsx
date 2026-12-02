@@ -1,14 +1,13 @@
+import { useCallback, useContext, useEffect, useState } from "react";
 import { Outlet, useParams } from "react-router";
 import { MembersContext } from "./MembersContext";
 import { UserContext } from "../UserContext/UserContext";
 import { WorkspaceContext } from "../WorkspaceContext/WorkspaceContext";
-import { useState, useContext, useEffect } from "react";
 import {
     useGetMembersList,
     useInviteMember,
-    useLeaveWorkspace
+    useLeaveWorkspace,
 } from "../../hooks/fetch/useMembers";
-
 
 export const MembersProvider = () => {
     const { workspace_id } = useParams();
@@ -18,25 +17,23 @@ export const MembersProvider = () => {
 
     const activeWorkspaceId = workspace_id || currentWorkspace_id;
 
-    const {
-        get_members_response,
-        get_members_error,
-        get_members_loading,
-        getMembersList
-    } = useGetMembersList(activeWorkspaceId, userToken);
+    const { get_members_response, getMembersList } = useGetMembersList(
+        activeWorkspaceId,
+        userToken
+    );
 
     const {
         invite_member_response,
         invite_member_loading,
         invite_member_error,
-        inviteMember
+        inviteMember,
     } = useInviteMember();
 
     const {
         leave_workspace_response,
         leave_workspace_loading,
         leave_workspace_error,
-        leaveWorkspace
+        leaveWorkspace,
     } = useLeaveWorkspace();
 
     useEffect(() => {
@@ -49,7 +46,7 @@ export const MembersProvider = () => {
         if (leave_workspace_response?.ok) {
             refreshWorkspaces?.();
         }
-    }, [leave_workspace_response]);
+    }, [leave_workspace_response, refreshWorkspaces]);
 
     const handleInviteMember = (email, role = "user", ws_id = activeWorkspaceId) => {
         inviteMember(ws_id, email, role, userToken);
@@ -59,15 +56,11 @@ export const MembersProvider = () => {
         leaveWorkspace(ws_id, userToken);
     };
 
-    const refreshMembers = () => getMembersList(false);
+    const refreshMembers = useCallback(() => getMembersList(false), [getMembersList]);
 
     const values = {
         currentWorkspaceMembers,
-        get_members_error,
-        get_members_loading,
-        getMembersList,
         refreshMembers,
-        setCurrentWorkspaceMembers,
         invite_member_response,
         invite_member_loading,
         invite_member_error,
@@ -75,7 +68,7 @@ export const MembersProvider = () => {
         leave_workspace_response,
         leave_workspace_loading,
         leave_workspace_error,
-        handleLeaveWorkspace
+        handleLeaveWorkspace,
     };
 
     return (

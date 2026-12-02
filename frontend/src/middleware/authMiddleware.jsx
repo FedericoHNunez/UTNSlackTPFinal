@@ -1,7 +1,8 @@
+import { useContext, useEffect } from "react";
 import { Navigate, Outlet } from "react-router";
 import { UserContext } from "../Context/UserContext/UserContext";
-import { useContext, useEffect } from "react";
 
+// Protege rutas privadas exigiendo sesión activa y sincronizando datos del usuario
 export const AuthMiddleware = () => {
     const { userToken, fetchUserData } = useContext(UserContext);
 
@@ -9,11 +10,11 @@ export const AuthMiddleware = () => {
         if (userToken) {
             fetchUserData();
         }
-    }, [userToken]);
+    }, [userToken, fetchUserData]);
 
-    if (userToken) {
-        return <Outlet />;
-    } else {
-        return <Navigate to="/home" />;
+    if (!userToken) {
+        return <Navigate to="/" replace />;
     }
+
+    return <Outlet />;
 };

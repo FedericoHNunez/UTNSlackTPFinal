@@ -1,32 +1,30 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ChannelContext } from "../../Context/ChannelContext/ChannelContext.jsx";
 import { Modal } from "./Modal.jsx";
 
-export const DeleteChannelModal = ({
-    isOpen = false,
-    onClose,
-    channelName
-}) => {
+export const DeleteChannelModal = ({ isOpen = false, onClose, channelName }) => {
     const { workspace_id, channel_id } = useParams();
     const navigate = useNavigate();
     const {
         delete_channel_loading,
         delete_channel_error,
         delete_channel_response,
-        handleDeleteChannel
+        handleDeleteChannel,
     } = useContext(ChannelContext);
 
     const [hasSubmitted, setHasSubmitted] = useState(false);
     const [isButtonLocked, setIsButtonLocked] = useState(false);
     const submittingRef = useRef(false);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
 
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         submittingRef.current = false;
         setIsButtonLocked(false);
         setHasSubmitted(false);
-        if (onClose) onClose();
-    };
+        onCloseRef.current?.();
+    }, []);
 
     useEffect(() => {
         if (!isOpen) {
@@ -62,7 +60,10 @@ export const DeleteChannelModal = ({
         hasSubmitted,
         delete_channel_response,
         delete_channel_loading,
-        delete_channel_error
+        delete_channel_error,
+        handleClose,
+        navigate,
+        workspace_id,
     ]);
 
     const handleConfirmDelete = (e) => {
@@ -75,11 +76,7 @@ export const DeleteChannelModal = ({
     };
 
     return (
-        <Modal
-            isOpen={isOpen}
-            onClose={handleClose}
-            title="Eliminar canal"
-        >
+        <Modal isOpen={isOpen} onClose={handleClose} title="Eliminar canal">
             <p className="modal-subtitle">
                 ¿Estás seguro de que deseas eliminar el canal{" "}
                 <strong>#{channelName}</strong>? Esta acción eliminará el canal y
@@ -129,9 +126,7 @@ export const DeleteChannelModal = ({
                         className="login-submit-btn channel-header-delete-btn"
                         disabled={isButtonLocked || delete_channel_loading}
                     >
-                        {delete_channel_loading
-                            ? "Eliminando..."
-                            : "Eliminar canal"}
+                        {delete_channel_loading ? "Eliminando..." : "Eliminar canal"}
                     </button>
                 </div>
             </form>

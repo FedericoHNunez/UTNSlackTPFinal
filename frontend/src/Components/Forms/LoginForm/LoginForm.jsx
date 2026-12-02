@@ -6,7 +6,6 @@ import { login } from "../../../services/authService.js";
 import { UserContext } from "../../../Context/UserContext/UserContext.jsx";
 import { ResendVerificationModal } from "../../modal/ResendVerificationModal.jsx";
 import { ReactivateAccountModal } from "../../modal/ReactivateAccountModal.jsx";
-import "./LoginForm.css";
 
 export const LoginForm = () => {
     const navigate = useNavigate();
@@ -14,8 +13,7 @@ export const LoginForm = () => {
     const [showResendModal, setShowResendModal] = useState(false);
     const [showReactivateModal, setShowReactivateModal] = useState(false);
 
-    const initial_state = { email: "", password: "" };
-    const { formState, handleChangeInput } = useForm(initial_state);
+    const { formState, handleChangeInput } = useForm({ email: "", password: "" });
     const { loading, response, error, errorCode, sendRequest } = useRequest();
 
     useEffect(() => {
@@ -24,7 +22,7 @@ export const LoginForm = () => {
             setUserData(response.data.user);
             navigate("/workspaces");
         }
-    }, [response]);
+    }, [response, setUserToken, setUserData, navigate]);
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -90,11 +88,7 @@ export const LoginForm = () => {
                     </div>
                 )}
 
-                <button
-                    className="login-submit-btn"
-                    type="submit"
-                    disabled={loading}
-                >
+                <button className="login-submit-btn" type="submit" disabled={loading}>
                     {loading ? "Cargando..." : "Iniciar sesión"}
                 </button>
 
@@ -106,9 +100,7 @@ export const LoginForm = () => {
             </form>
 
             {showResendModal && (
-                <ResendVerificationModal
-                    onClose={() => setShowResendModal(false)}
-                />
+                <ResendVerificationModal onClose={() => setShowResendModal(false)} />
             )}
 
             {showReactivateModal && (

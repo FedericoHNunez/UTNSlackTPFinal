@@ -46,6 +46,7 @@ export const FocusModeProvider = ({ children }) => {
         };
     }, []);
 
+    // Alterna el modo oscuro con View Transitions API o clase CSS de respaldo
     const toggleFocusMode = () => {
         const nextMode = !isFocusMode;
         const root = document.documentElement;

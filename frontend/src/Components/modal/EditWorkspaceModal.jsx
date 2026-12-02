@@ -1,35 +1,34 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { WorkspaceContext } from "../../Context/WorkspaceContext/WorkspaceContext.jsx";
 import { Modal } from "./Modal.jsx";
 
-export const EditWorkspaceModal = ({
-    isOpen = false,
-    onClose,
-    currentWorkspace
-}) => {
+export const EditWorkspaceModal = ({ isOpen = false, onClose, currentWorkspace }) => {
     const { workspace_id } = useParams();
     const {
         edit_workspace_loading,
         edit_workspace_error,
         edit_workspace_response,
-        handleEditWorkspace
+        handleEditWorkspace,
     } = useContext(WorkspaceContext);
 
     const [hasSubmitted, setHasSubmitted] = useState(false);
     const [isButtonLocked, setIsButtonLocked] = useState(false);
     const submittingRef = useRef(false);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
     const [formState, setFormState] = useState({
         name: "",
-        description: ""
+        description: "",
     });
 
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         submittingRef.current = false;
         setIsButtonLocked(false);
         setHasSubmitted(false);
-        if (onClose) onClose();
-    };
+        onCloseRef.current?.();
+    }, []);
 
     useEffect(() => {
         if (isOpen && currentWorkspace) {
@@ -38,7 +37,7 @@ export const EditWorkspaceModal = ({
             setHasSubmitted(false);
             setFormState({
                 name: currentWorkspace.workspace_name || "",
-                description: currentWorkspace.workspace_description || ""
+                description: currentWorkspace.workspace_description || "",
             });
         } else if (!isOpen) {
             submittingRef.current = false;
@@ -72,7 +71,8 @@ export const EditWorkspaceModal = ({
         hasSubmitted,
         edit_workspace_response,
         edit_workspace_loading,
-        edit_workspace_error
+        edit_workspace_error,
+        handleClose,
     ]);
 
     const handleChange = (e) => {
@@ -122,9 +122,7 @@ export const EditWorkspaceModal = ({
                 </div>
 
                 <div className="login-field">
-                    <label htmlFor="edit-workspace-description">
-                        Descripción
-                    </label>
+                    <label htmlFor="edit-workspace-description">Descripción</label>
                     <textarea
                         id="edit-workspace-description"
                         name="description"
@@ -174,9 +172,7 @@ export const EditWorkspaceModal = ({
                         className="login-submit-btn"
                         disabled={isButtonLocked || edit_workspace_loading}
                     >
-                        {edit_workspace_loading
-                            ? "Guardando..."
-                            : "Guardar cambios"}
+                        {edit_workspace_loading ? "Guardando..." : "Guardar cambios"}
                     </button>
                 </div>
             </form>

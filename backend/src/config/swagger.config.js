@@ -495,17 +495,6 @@ const ServerError500 = {
     },
 };
 
-/** Genera una respuesta 400 de negocio (error controlado por ServerError) */
-const BadRequest400 = (message, code = null) => ({
-    description: `Error controlado del backend: ${message}`,
-    content: {
-        'application/json': {
-            schema: errorEnvelope(code, message),
-            example: { ok: false, status: 400, code, message },
-        },
-    },
-});
-
 // ───────────────────────────────────────────────────────────────
 // Definición OpenAPI
 // ───────────────────────────────────────────────────────────────

@@ -1,9 +1,9 @@
 import bcrypt from "bcrypt";
 
+const SALT_ROUNDS = 12;
+
 export async function hashPassword(password) {
-    const saltRounds = 12;
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
-    return hashedPassword;
+    return await bcrypt.hash(password, SALT_ROUNDS);
 }
 
 export async function compareHash(password, hashedPassword) {

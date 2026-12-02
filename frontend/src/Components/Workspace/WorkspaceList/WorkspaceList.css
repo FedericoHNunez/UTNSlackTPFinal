@@ -154,27 +154,6 @@
     gap: 0.8rem;
 }
 
-.workspace-member-pills {
-    display: flex;
-    align-items: center;
-}
-
-.member-pill {
-    width: 2rem;
-    height: 2rem;
-    border-radius: 0.4rem;
-    font-size: var(--font-size-small);
-    font-weight: 700;
-    color: var(--color-white);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.pill-teal {
-    background-color: var(--color-link);
-}
-
 .workspace-item-meta p {
     font-size: var(--font-size-small);
     color: var(--color-text-muted);

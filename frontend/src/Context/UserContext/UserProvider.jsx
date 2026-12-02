@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { UserContext } from "./UserContext.jsx";
 import { getUserMe } from "../../services/authService.js";
 import { useDeleteUser } from "../../hooks/fetch/useUser.js";
@@ -13,7 +13,7 @@ export const UserProvider = ({ children }) => {
         delete_user_loading,
         delete_user_error,
         delete_user_response,
-        deleteUser
+        deleteUser,
     } = useDeleteUser();
 
     useEffect(() => {
@@ -25,7 +25,8 @@ export const UserProvider = ({ children }) => {
         }
     }, [userToken]);
 
-    const fetchUserData = async () => {
+    // Carga el perfil del usuario autenticado y limpia el token si expiró
+    const fetchUserData = useCallback(async () => {
         if (userToken && !userData) {
             try {
                 const response = await getUserMe(userToken);
@@ -34,9 +35,10 @@ export const UserProvider = ({ children }) => {
                 }
             } catch (error) {
                 console.error("Error al obtener datos del usuario:", error);
+                setUserToken(null);
             }
         }
-    };
+    }, [userToken, userData]);
 
     const handleDeleteUser = () => {
         if (!userToken) return;
@@ -52,7 +54,7 @@ export const UserProvider = ({ children }) => {
         delete_user_loading,
         delete_user_error,
         delete_user_response,
-        handleDeleteUser
+        handleDeleteUser,
     };
 
     return (

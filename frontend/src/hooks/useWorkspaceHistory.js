@@ -20,6 +20,7 @@ function normalizePath(path = "") {
     return path;
 }
 
+// Traduce una ruta del workspace en metadatos legibles y verifica si sigue disponible
 function resolveRouteInfo(path, workspaceId, channelList, membersList) {
     if (!path || !workspaceId) return null;
 
@@ -136,6 +137,7 @@ export function useWorkspaceHistory() {
     const [historyByWorkspace, setHistoryByWorkspace] = useState({});
     const [lastTrackedKey, setLastTrackedKey] = useState("");
 
+    // Sincroniza la pila de navegación del workspace distinguiendo saltos directos y POP
     if (
         activeWorkspaceId &&
         currentPath.startsWith(`/workspaces/${activeWorkspaceId}`) &&
@@ -237,6 +239,7 @@ export function useWorkspaceHistory() {
         pendingIndex: null
     };
 
+    // Busca la ruta anterior y siguiente válidas omitiendo canales eliminados
     let previousTarget = null;
     for (let i = wsHistory.index - 1; i >= 0; i -= 1) {
         const candidatePath = wsHistory.entries[i]?.path;
@@ -332,6 +335,7 @@ export function useWorkspaceHistory() {
         }));
     }, [activeWorkspaceId, currentPath]);
 
+    // Atajos globales Alt + Flecha Izquierda/Derecha (ignorados en campos editables)
     useEffect(() => {
         const handleKeyDown = (event) => {
             if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {

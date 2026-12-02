@@ -21,7 +21,7 @@ export const UserValidationScreen = () => {
         if (token) {
             sendRequest(() => validateUser(token));
         }
-    }, []);
+    }, [token, sendRequest]);
 
     useEffect(() => {
         if (response) {

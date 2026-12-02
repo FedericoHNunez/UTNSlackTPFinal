@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 
+// Detecta si un mensaje fue editado usando un margen de 1s respecto a su creación
 export const isMessageEdited = (msg) => {
     if (!msg?.createdAt || !msg?.updatedAt || msg?.active === false) return false;
     return new Date(msg.updatedAt).getTime() - new Date(msg.createdAt).getTime() > 1000;
 };
 
+// Controla la edición en línea y confirmación de eliminación de mensajes
 export function useMessageEditor({
     onSave,
     editResponse,
@@ -14,7 +16,7 @@ export function useMessageEditor({
     deleteResponse,
     deleteLoading,
     deleteError,
-    resetKey
+    resetKey,
 }) {
     const [activeActionMessageId, setActiveActionMessageId] = useState(null);
     const [editingMessageId, setEditingMessageId] = useState(null);
@@ -33,15 +35,14 @@ export function useMessageEditor({
         setHasSubmittedDelete(false);
     }, [resetKey]);
 
+    // Cierra las acciones rápidas o la confirmación de borrado al hacer clic fuera del mensaje
     useEffect(() => {
         const openId = confirmingDeleteId || activeActionMessageId;
         if (!openId) return;
 
         const handlePointerDownOutside = (event) => {
             if (deleteLoading) return;
-            const activeItem = event.target.closest?.(
-                `[data-message-item-id="${openId}"]`
-            );
+            const activeItem = event.target.closest?.(`[data-message-item-id="${openId}"]`);
             if (!activeItem) {
                 setActiveActionMessageId(null);
                 setConfirmingDeleteId(null);
@@ -56,12 +57,7 @@ export function useMessageEditor({
     }, [activeActionMessageId, confirmingDeleteId, deleteLoading]);
 
     useEffect(() => {
-        if (
-            hasSubmittedEdit &&
-            editResponse?.ok &&
-            !editLoading &&
-            !editError
-        ) {
+        if (hasSubmittedEdit && editResponse?.ok && !editLoading && !editError) {
             setEditingMessageId(null);
             setEditContent("");
             setHasSubmittedEdit(false);
@@ -69,12 +65,7 @@ export function useMessageEditor({
     }, [hasSubmittedEdit, editResponse, editLoading, editError]);
 
     useEffect(() => {
-        if (
-            hasSubmittedDelete &&
-            deleteResponse?.ok &&
-            !deleteLoading &&
-            !deleteError
-        ) {
+        if (hasSubmittedDelete && deleteResponse?.ok && !deleteLoading && !deleteError) {
             setConfirmingDeleteId(null);
             setActiveActionMessageId(null);
             setHasSubmittedDelete(false);
@@ -86,13 +77,6 @@ export function useMessageEditor({
         setConfirmingDeleteId(null);
         setHasSubmittedDelete(false);
         setActiveActionMessageId((prev) => (prev === messageId ? null : messageId));
-    };
-
-    const closeMessageActions = () => {
-        if (deleteLoading) return;
-        setActiveActionMessageId(null);
-        setConfirmingDeleteId(null);
-        setHasSubmittedDelete(false);
     };
 
     const startEditing = (msg) => {
@@ -155,7 +139,6 @@ export function useMessageEditor({
     return {
         activeActionMessageId,
         toggleMessageActions,
-        closeMessageActions,
         editingMessageId,
         editContent,
         setEditContent,
@@ -173,7 +156,7 @@ export function useMessageEditor({
         cancelDeleteConfirm,
         confirmDelete,
         deleteLoading,
-        deleteError
+        deleteError,
     };
 }
 

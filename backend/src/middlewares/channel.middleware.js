@@ -1,6 +1,7 @@
 import channelRepository from "../repositories/channel.repository.js";
 import ServerError from "../helpers/error.helper.js";
 
+// Verifica la existencia del canal y que pertenezca al workspace seleccionado
 async function channelMiddleware(req, res, next) {
     const { channel_id } = req.params;
 
@@ -9,7 +10,6 @@ async function channelMiddleware(req, res, next) {
     }
 
     const channel_selected = await channelRepository.getById(channel_id);
-
     if (!channel_selected) {
         throw new ServerError("Canal no encontrado.", 404);
     }
@@ -26,4 +26,3 @@ async function channelMiddleware(req, res, next) {
 }
 
 export default channelMiddleware;
-

@@ -1,4 +1,3 @@
-import React from "react";
 import "./SpinnerLoading.css";
 import { SlackLogo } from "../SlackLogo";
 

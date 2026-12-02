@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router";
 
+// Gestiona el autoscroll al último mensaje y el resaltado temporal al abrir resultados de búsqueda
 export function useAutoScrollMessages(messagesList, activeConversationKey) {
     const location = useLocation();
     const listRef = useRef(null);
@@ -19,6 +20,7 @@ export function useAutoScrollMessages(messagesList, activeConversationKey) {
         const conversationChanged = prevKeyRef.current !== activeConversationKey;
         const messageAdded = currentLength > prevLengthRef.current;
 
+        // Prioriza centrar y resaltar el mensaje seleccionado desde el buscador global
         if (
             listRef.current &&
             highlightMessageId &&

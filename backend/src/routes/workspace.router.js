@@ -8,22 +8,22 @@ import directMessageRouter from './directMessage.router.js';
 
 const workspaceRouter = express.Router();
 
-// Direct messages
-workspaceRouter.use('/:workspace_id/directMessages',
-     authMiddleware,
-     workSpaceMiddleware(['owner', 'admin', 'user']),
-     directMessageRouter);
-
-
-// Channels sub-router
-workspaceRouter.use('/:workspace_id/channels',
+// Sub-routers del espacio de trabajo
+workspaceRouter.use(
+    '/:workspace_id/directMessages',
     authMiddleware,
     workSpaceMiddleware(['owner', 'admin', 'user']),
-    channelRouter);
+    directMessageRouter
+);
 
-//members sub-router
-workspaceRouter.use('/:workspace_id/members',
-    memberRouter);
+workspaceRouter.use(
+    '/:workspace_id/channels',
+    authMiddleware,
+    workSpaceMiddleware(['owner', 'admin', 'user']),
+    channelRouter
+);
+
+workspaceRouter.use('/:workspace_id/members', memberRouter);
 
 
 workspaceRouter.get('/',
@@ -180,7 +180,7 @@ workspaceRouter.post('/',
  *       500:
  *         $ref: '#/components/responses/ServerError500'
  */
-//solo ownwer
+// Solo propietario (owner)
 workspaceRouter.delete('/:workspace_id',
     authMiddleware,
     workSpaceMiddleware(['owner']),
@@ -230,7 +230,7 @@ workspaceRouter.delete('/:workspace_id',
  *       500:
  *         $ref: '#/components/responses/ServerError500'
  */
-//solo ownwer y admin
+// Solo propietario o administrador (owner / admin)
 workspaceRouter.put('/:workspace_id',
     authMiddleware,
     workSpaceMiddleware(['owner', 'admin']),
@@ -484,7 +484,7 @@ workspaceRouter.get('/:workspace_id',
  *       500:
  *         $ref: '#/components/responses/ServerError500'
  */
-//invitar a nuevos usuarios
+// Invitación por correo a usuarios aún no registrados
 workspaceRouter.post('/invite-new-user',
     authMiddleware,
     workspaceController.inviteNewUser);

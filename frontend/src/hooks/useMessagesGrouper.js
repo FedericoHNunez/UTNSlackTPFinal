@@ -1,5 +1,6 @@
+// Agrupa mensajes consecutivos del mismo autor (canales y mensajes directos)
 export function messageGrouper(messagesList) {
-    const groupedMessages = (messagesList || []).reduce((groups, message) => {
+    return (messagesList || []).reduce((groups, message) => {
         const lastGroup = groups[groups.length - 1];
         const sender = message.id_user || message.id_sender;
         const messageUserId = sender?._id || sender?.userName;
@@ -11,12 +12,10 @@ export function messageGrouper(messagesList) {
                 id: message._id,
                 userId: messageUserId,
                 userName: sender?.userName,
-                messages: [message]
+                messages: [message],
             });
         }
 
         return groups;
     }, []);
-    
-    return groupedMessages;
 }

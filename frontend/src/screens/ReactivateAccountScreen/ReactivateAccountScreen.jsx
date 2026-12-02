@@ -19,7 +19,7 @@ export const ReactivateAccountScreen = () => {
         if (token) {
             sendRequest(() => confirmReactivateAccount(token));
         }
-    }, [token]);
+    }, [token, sendRequest]);
 
     useEffect(() => {
         if (response) {

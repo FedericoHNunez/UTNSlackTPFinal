@@ -1,5 +1,4 @@
-//errores contaplados del lado del servidor 
-
+// Error personalizado para respuestas HTTP controladas
 class ServerError extends Error {
     constructor(message, status, code = null) {
         super(message);

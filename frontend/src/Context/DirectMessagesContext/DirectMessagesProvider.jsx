@@ -1,4 +1,4 @@
-import { useState, useContext, useEffect } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { Outlet, useParams } from "react-router";
 import { DirectMessagesContext } from "./DirectMessagesContext.jsx";
 import { UserContext } from "../UserContext/UserContext.jsx";
@@ -8,56 +8,52 @@ import {
     useCreateDirectMessage,
     useGetConversations,
     useEditDirectMessage,
-    useDeleteDirectMessage
+    useDeleteDirectMessage,
 } from "../../hooks/fetch/useDirectMessage.js";
 
 export const DirectMessagesProvider = () => {
     const { workspace_id, user_id } = useParams();
-    const [currentReceiver_id, setCurrentReceiver_id] = useState(user_id || null);
     const [currentDirectMessages, setCurrentDirectMessages] = useState([]);
     const [currentDirectConversations, setCurrentDirectConversations] = useState([]);
     const { userToken } = useContext(UserContext);
     const { currentWorkspace_id } = useContext(WorkspaceContext);
 
     const activeWorkspaceId = workspace_id || currentWorkspace_id;
-
-    useEffect(() => {
-        setCurrentReceiver_id(user_id || null);
-    }, [user_id]);
+    const activeReceiverId = user_id || null;
 
     const {
         get_direct_messages_response,
         get_direct_messages_error,
         get_direct_messages_loading,
-        getDirectMessages
-    } = useGetDirectMessages(currentReceiver_id, userToken, activeWorkspaceId);
+        getDirectMessages,
+    } = useGetDirectMessages(activeReceiverId, userToken, activeWorkspaceId);
 
     const {
         create_direct_message_response,
         create_direct_message_error,
         create_direct_message_loading,
-        createDirectMessage
+        createDirectMessage,
     } = useCreateDirectMessage();
 
     const {
         edit_direct_message_response,
         edit_direct_message_error,
         edit_direct_message_loading,
-        editDirectMessage
+        editDirectMessage,
     } = useEditDirectMessage();
 
     const {
         delete_direct_message_response,
         delete_direct_message_error,
         delete_direct_message_loading,
-        deleteDirectMessage
+        deleteDirectMessage,
     } = useDeleteDirectMessage();
 
     const {
         get_conversations_response,
         get_conversations_error,
         get_conversations_loading,
-        getConversations
+        getConversations,
     } = useGetConversations(userToken, activeWorkspaceId);
 
     useEffect(() => {
@@ -71,8 +67,9 @@ export const DirectMessagesProvider = () => {
             getDirectMessages(false);
             getConversations(false);
         }
-    }, [create_direct_message_response]);
+    }, [create_direct_message_response, getDirectMessages, getConversations]);
 
+    // Actualiza localmente edición/baja lógica y sincroniza bandeja e historial en segundo plano
     useEffect(() => {
         const updated = edit_direct_message_response?.data?.editedMessage;
         if (updated?._id) {
@@ -82,7 +79,7 @@ export const DirectMessagesProvider = () => {
                         ? {
                               ...msg,
                               content: updated.content,
-                              updatedAt: updated.updatedAt || new Date().toISOString()
+                              updatedAt: updated.updatedAt || new Date().toISOString(),
                           }
                         : msg
                 )
@@ -90,7 +87,7 @@ export const DirectMessagesProvider = () => {
             getDirectMessages(false);
             getConversations(false);
         }
-    }, [edit_direct_message_response]);
+    }, [edit_direct_message_response, getDirectMessages, getConversations]);
 
     useEffect(() => {
         const deleted = delete_direct_message_response?.data?.deletedMessage;
@@ -101,7 +98,7 @@ export const DirectMessagesProvider = () => {
                         ? {
                               ...msg,
                               active: false,
-                              content: deleted.content || "Este mensaje fue eliminado."
+                              content: deleted.content || "Este mensaje fue eliminado.",
                           }
                         : msg
                 )
@@ -109,25 +106,23 @@ export const DirectMessagesProvider = () => {
             getDirectMessages(false);
             getConversations(false);
         }
-    }, [delete_direct_message_response]);
+    }, [delete_direct_message_response, getDirectMessages, getConversations]);
 
     useEffect(() => {
         if (get_conversations_response?.data?.directConversations) {
-            setCurrentDirectConversations(
-                get_conversations_response.data.directConversations
-            );
+            setCurrentDirectConversations(get_conversations_response.data.directConversations);
         }
     }, [get_conversations_response]);
 
     const handleCreateDirectMessage = (content) => {
-        if (!currentReceiver_id || !activeWorkspaceId) return;
-        createDirectMessage(currentReceiver_id, content, userToken, activeWorkspaceId);
+        if (!activeReceiverId || !activeWorkspaceId) return;
+        createDirectMessage(activeReceiverId, content, userToken, activeWorkspaceId);
     };
 
     const handleEditDirectMessage = (message_id, content) => {
-        if (!currentReceiver_id || !activeWorkspaceId || !message_id) return;
+        if (!activeReceiverId || !activeWorkspaceId || !message_id) return;
         return editDirectMessage(
-            currentReceiver_id,
+            activeReceiverId,
             message_id,
             content,
             userToken,
@@ -136,28 +131,29 @@ export const DirectMessagesProvider = () => {
     };
 
     const handleDeleteDirectMessage = (message_id) => {
-        if (!currentReceiver_id || !activeWorkspaceId || !message_id) return;
+        if (!activeReceiverId || !activeWorkspaceId || !message_id) return;
         return deleteDirectMessage(
-            currentReceiver_id,
+            activeReceiverId,
             message_id,
             userToken,
             activeWorkspaceId
         );
     };
 
-    const refreshConversations = () => getConversations(false);
+    const refreshConversations = useCallback(
+        () => getConversations(false),
+        [getConversations]
+    );
 
-    const refreshDirectMessages = () =>
-        Promise.all([getDirectMessages(false), getConversations(false)]);
+    const refreshDirectMessages = useCallback(
+        () => Promise.all([getDirectMessages(false), getConversations(false)]),
+        [getDirectMessages, getConversations]
+    );
 
     const values = {
-        currentReceiver_id,
-        setCurrentReceiver_id,
         currentDirectMessages,
-        setCurrentDirectMessages,
         get_direct_messages_error,
         get_direct_messages_loading,
-        getDirectMessages,
         refreshDirectMessages,
         create_direct_message_response,
         create_direct_message_error,
@@ -171,13 +167,10 @@ export const DirectMessagesProvider = () => {
         delete_direct_message_error,
         delete_direct_message_loading,
         handleDeleteDirectMessage,
-        get_conversations_response,
         get_conversations_error,
         get_conversations_loading,
         currentDirectConversations,
-        setCurrentDirectConversations,
-        getConversations,
-        refreshConversations
+        refreshConversations,
     };
 
     return (

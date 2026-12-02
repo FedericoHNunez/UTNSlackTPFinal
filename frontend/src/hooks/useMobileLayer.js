@@ -1,16 +1,11 @@
 import { useEffect, useState } from "react";
 
+// Alterna entre el panel lateral y la vista de conversación en pantallas móviles
 export function useMobileLayer(activeId, sidebarLayerName = "sidebar") {
-    const [mobileLayer, setMobileLayer] = useState(
-        activeId ? "chat" : sidebarLayerName
-    );
+    const [mobileLayer, setMobileLayer] = useState(activeId ? "chat" : sidebarLayerName);
 
     useEffect(() => {
-        if (activeId) {
-            setMobileLayer("chat");
-        } else {
-            setMobileLayer(sidebarLayerName);
-        }
+        setMobileLayer(activeId ? "chat" : sidebarLayerName);
     }, [activeId, sidebarLayerName]);
 
     const handleSidebarClick = (e) => {
@@ -23,13 +18,11 @@ export function useMobileLayer(activeId, sidebarLayerName = "sidebar") {
     const showSidebarLayer = () => setMobileLayer(sidebarLayerName);
 
     return {
-        mobileLayer,
-        setMobileLayer,
         isSidebarActive: mobileLayer === sidebarLayerName,
         isChatActive: mobileLayer === "chat",
         handleSidebarClick,
         showChatLayer,
-        showSidebarLayer
+        showSidebarLayer,
     };
 }
 

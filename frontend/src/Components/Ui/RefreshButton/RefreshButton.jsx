@@ -1,13 +1,13 @@
 import { useState } from "react";
 import "./RefreshButton.css";
 
+// Botón de actualización manual con animación mínima garantizada de 450 ms
 export const RefreshButton = ({
     onRefresh,
     variant = "light",
     label = "",
     title = "Actualizar",
     ariaLabel = "Actualizar contenido",
-    className = ""
 }) => {
     const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -19,7 +19,7 @@ export const RefreshButton = ({
         try {
             await Promise.all([
                 Promise.resolve(onRefresh()),
-                new Promise((resolve) => setTimeout(resolve, 450))
+                new Promise((resolve) => setTimeout(resolve, 450)),
             ]);
         } finally {
             setIsRefreshing(false);
@@ -31,7 +31,7 @@ export const RefreshButton = ({
             type="button"
             className={`refresh-btn refresh-btn--${variant} ${
                 label ? "refresh-btn--with-label" : ""
-            } ${isRefreshing ? "is-refreshing" : ""} ${className}`.trim()}
+            } ${isRefreshing ? "is-refreshing" : ""}`.trim()}
             onClick={handleClick}
             disabled={isRefreshing}
             title={isRefreshing ? "Actualizando..." : title}

@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
     {
@@ -6,13 +6,13 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: true,
             trim: true,
-            unique: true
+            unique: true,
         },
         email: {
             type: String,
             required: true,
             unique: true,
-            trim: true
+            trim: true,
         },
         password: {
             type: String,
@@ -20,19 +20,18 @@ const userSchema = new mongoose.Schema(
         },
         active: {
             type: Boolean,
-            default: true
+            default: true,
         },
         emailVerified: {
             type: Boolean,
-            default: false
-        }
+            default: false,
+        },
     },
     {
-        timestamps: true
+        timestamps: true,
     }
 );
 
-export const USER_COLLECTION_NAME = 'User';
+export const USER_COLLECTION_NAME = "User";
 const userModel = mongoose.model(USER_COLLECTION_NAME, userSchema);
-
 export default userModel;

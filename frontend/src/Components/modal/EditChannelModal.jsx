@@ -1,35 +1,34 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { ChannelContext } from "../../Context/ChannelContext/ChannelContext.jsx";
 import { Modal } from "./Modal.jsx";
 
-export const EditChannelModal = ({
-    isOpen = false,
-    onClose,
-    currentChannel
-}) => {
+export const EditChannelModal = ({ isOpen = false, onClose, currentChannel }) => {
     const { workspace_id, channel_id } = useParams();
     const {
         edit_channel_loading,
         edit_channel_error,
         edit_channel_response,
-        handleEditChannel
+        handleEditChannel,
     } = useContext(ChannelContext);
 
     const [hasSubmitted, setHasSubmitted] = useState(false);
     const [isButtonLocked, setIsButtonLocked] = useState(false);
     const submittingRef = useRef(false);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
     const [formState, setFormState] = useState({
         name: "",
-        description: ""
+        description: "",
     });
 
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         submittingRef.current = false;
         setIsButtonLocked(false);
         setHasSubmitted(false);
-        if (onClose) onClose();
-    };
+        onCloseRef.current?.();
+    }, []);
 
     useEffect(() => {
         if (isOpen && currentChannel) {
@@ -38,7 +37,7 @@ export const EditChannelModal = ({
             setHasSubmitted(false);
             setFormState({
                 name: currentChannel.channel_name || "",
-                description: currentChannel.channel_description || ""
+                description: currentChannel.channel_description || "",
             });
         } else if (!isOpen) {
             submittingRef.current = false;
@@ -72,7 +71,8 @@ export const EditChannelModal = ({
         hasSubmitted,
         edit_channel_response,
         edit_channel_loading,
-        edit_channel_error
+        edit_channel_error,
+        handleClose,
     ]);
 
     const handleChange = (e) => {
@@ -96,20 +96,14 @@ export const EditChannelModal = ({
     };
 
     return (
-        <Modal
-            isOpen={isOpen}
-            onClose={handleClose}
-            title="Editar canal"
-        >
+        <Modal isOpen={isOpen} onClose={handleClose} title="Editar canal">
             <p className="modal-subtitle">
                 Actualiza el nombre y la descripción de este canal.
             </p>
 
             <form className="login-form" method="POST" onSubmit={handleSubmit}>
                 <div className="login-field">
-                    <label htmlFor="edit-channel-name">
-                        Nombre del canal
-                    </label>
+                    <label htmlFor="edit-channel-name">Nombre del canal</label>
                     <input
                         type="text"
                         id="edit-channel-name"
@@ -123,9 +117,7 @@ export const EditChannelModal = ({
                 </div>
 
                 <div className="login-field">
-                    <label htmlFor="edit-channel-description">
-                        Descripción
-                    </label>
+                    <label htmlFor="edit-channel-description">Descripción</label>
                     <textarea
                         id="edit-channel-description"
                         name="description"
@@ -175,9 +167,7 @@ export const EditChannelModal = ({
                         className="login-submit-btn"
                         disabled={isButtonLocked || edit_channel_loading}
                     >
-                        {edit_channel_loading
-                            ? "Guardando..."
-                            : "Guardar cambios"}
+                        {edit_channel_loading ? "Guardando..." : "Guardar cambios"}
                     </button>
                 </div>
             </form>

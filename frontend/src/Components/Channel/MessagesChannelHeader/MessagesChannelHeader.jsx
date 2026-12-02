@@ -14,6 +14,7 @@ import { DeleteChannelModal } from "../../modal/DeleteChannelModal.jsx";
 import { RefreshButton } from "../../Ui/RefreshButton/RefreshButton.jsx";
 import { useDropdown } from "../../../hooks/useDropdown.js";
 import { ROLE_LABELS } from "../../../constants/roleConstants.js";
+import "../../Dropdown/WorkspaceSettingsDropdown.css";
 import "./MessagesChannelHeader.css";
 
 export const MessagesChannelHeader = () => {

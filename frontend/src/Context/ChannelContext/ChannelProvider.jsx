@@ -1,4 +1,4 @@
-import { useState, useContext, useEffect } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { Outlet, useParams } from "react-router";
 import { ChannelContext } from "./ChannelContext.jsx";
 import { WorkspaceContext } from "../WorkspaceContext/WorkspaceContext.jsx";
@@ -7,7 +7,7 @@ import {
     useGetChannelList,
     useCreateChannel,
     useEditChannel,
-    useDeleteChannel
+    useDeleteChannel,
 } from "../../hooks/fetch/useChannel.js";
 import { capitalizeListFields } from "../../hooks/useCapitalize.js";
 
@@ -25,7 +25,7 @@ export const ChannelProvider = () => {
         get_channel_response,
         get_channel_error,
         get_channel_loading,
-        getChannelList
+        getChannelList,
     } = useGetChannelList(activeWorkspaceId, userToken);
 
     useEffect(() => {
@@ -33,7 +33,7 @@ export const ChannelProvider = () => {
             setCurrentChannelList(
                 capitalizeListFields(get_channel_response.data.channels, [
                     "channel_name",
-                    "channel_description"
+                    "channel_description",
                 ])
             );
         }
@@ -43,46 +43,51 @@ export const ChannelProvider = () => {
         create_channel_response,
         create_channel_error,
         create_channel_loading,
-        createChannel
+        createChannel,
     } = useCreateChannel();
 
     const {
         edit_channel_response,
         edit_channel_error,
         edit_channel_loading,
-        editChannel
+        editChannel,
     } = useEditChannel();
 
     const {
         delete_channel_response,
         delete_channel_error,
         delete_channel_loading,
-        deleteChannel
+        deleteChannel,
     } = useDeleteChannel();
 
     useEffect(() => {
         if (create_channel_response?.data?.channel) {
             getChannelList(false);
         }
-    }, [create_channel_response]);
+    }, [create_channel_response, getChannelList]);
 
     useEffect(() => {
         if (edit_channel_response?.data?.channel) {
             getChannelList(false);
         }
-    }, [edit_channel_response]);
+    }, [edit_channel_response, getChannelList]);
 
     useEffect(() => {
         if (delete_channel_response?.ok) {
             getChannelList(false);
         }
-    }, [delete_channel_response]);
+    }, [delete_channel_response, getChannelList]);
 
     const handleCreateChannel = (name, description) => {
         createChannel(activeWorkspaceId, name, description, userToken);
     };
 
-    const handleEditChannel = (name, description, channel_id = currentChannel_id, ws_id = activeWorkspaceId) => {
+    const handleEditChannel = (
+        name,
+        description,
+        channel_id = currentChannel_id,
+        ws_id = activeWorkspaceId
+    ) => {
         editChannel(ws_id, channel_id, name, description, userToken);
     };
 
@@ -90,14 +95,12 @@ export const ChannelProvider = () => {
         deleteChannel(ws_id, channel_id, userToken);
     };
 
-    const refreshChannels = () => getChannelList(false);
+    const refreshChannels = useCallback(() => getChannelList(false), [getChannelList]);
 
     const values = {
         currentChannelList,
-        setCurrentChannelList,
         get_channel_error,
         get_channel_loading,
-        getChannelList,
         refreshChannels,
         currentChannel_id,
         setCurrentChannel_id,
@@ -114,7 +117,7 @@ export const ChannelProvider = () => {
         delete_channel_response,
         handleDeleteChannel,
         searchValue,
-        setSearchValue
+        setSearchValue,
     };
 
     return (

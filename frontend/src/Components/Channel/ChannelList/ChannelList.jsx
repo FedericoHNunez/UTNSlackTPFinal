@@ -14,7 +14,7 @@ export const ChannelList = () => {
         if (workspace_id) {
             setCurrentWorkspace_id(workspace_id);
         }
-    }, [workspace_id]);
+    }, [workspace_id, setCurrentWorkspace_id]);
 
     return (
         <section className="channel-list" aria-label="Canales del espacio de trabajo">

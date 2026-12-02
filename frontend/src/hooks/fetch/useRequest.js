@@ -1,43 +1,42 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
-/* 
-Este hook nos va a permitir manejar mediante estados la respuesta del servidor
-*/
+// Gestiona el ciclo de vida de peticiones asíncronas (carga, respuesta y error)
 function useRequest() {
-    const [loading, setLoading] = useState(false)
-    const [response, setResponse] = useState(null)
-    const [error, setError] = useState(null)
-    const [errorCode, setErrorCode] = useState(null)
-    async function sendRequest(requestFn, showLoading = true) {
+    const [loading, setLoading] = useState(false);
+    const [response, setResponse] = useState(null);
+    const [error, setError] = useState(null);
+    const [errorCode, setErrorCode] = useState(null);
+
+    const sendRequest = useCallback(async (requestFn, showLoading = true) => {
         try {
             if (showLoading) {
-                setLoading(true)
-                setResponse(null)
-                setError(null)
-                setErrorCode(null)
+                setLoading(true);
+                setResponse(null);
+                setError(null);
+                setErrorCode(null);
             }
-            const response = await requestFn()
-            setResponse(response)
-            setError(null)
-            setErrorCode(null)
-        }
-        catch (error) {
-            setResponse(null)
-            setError(error.message)
-            setErrorCode(error.code || null)
-        }
-        finally {
+            const result = await requestFn();
+            setResponse(result);
+            setError(null);
+            setErrorCode(null);
+        } catch (err) {
+            setResponse(null);
+            setError(err.message);
+            setErrorCode(err.code || null);
+        } finally {
             if (showLoading) {
-                setLoading(false)
+                setLoading(false);
             }
         }
-    }
+    }, []);
+
     return {
         loading,
         response,
         error,
         errorCode,
-        sendRequest
-    }
+        sendRequest,
+    };
 }
-export default useRequest
+
+export default useRequest;

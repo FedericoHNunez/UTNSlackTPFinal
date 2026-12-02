@@ -1,33 +1,33 @@
-import mongoose from "mongoose"
-import { USER_COLLECTION_NAME } from "./user.model.js"
+import mongoose from "mongoose";
+import { USER_COLLECTION_NAME } from "./user.model.js";
 
 const directMessageSchema = new mongoose.Schema(
     {
         content: {
             type: String,
             required: true,
-            trim: true
+            trim: true,
         },
         id_receiver: {
             type: mongoose.Schema.Types.ObjectId,
             required: true,
-            ref: USER_COLLECTION_NAME
+            ref: USER_COLLECTION_NAME,
         },
         id_sender: {
             type: mongoose.Schema.Types.ObjectId,
             required: true,
-            ref: USER_COLLECTION_NAME
+            ref: USER_COLLECTION_NAME,
         },
         active: {
             type: Boolean,
-            default: true
-        }
+            default: true,
+        },
     },
     {
-        timestamps: true
+        timestamps: true,
     }
 );
 
-export const DIRECTMESSAGE_COLLECTION_NAME = 'DirectMessage'
+const DIRECTMESSAGE_COLLECTION_NAME = "DirectMessage";
 const directMessageModel = mongoose.model(DIRECTMESSAGE_COLLECTION_NAME, directMessageSchema);
 export default directMessageModel;

@@ -21,7 +21,6 @@ export const WorkspaceScreen = () => {
 
     return (
         <div className="workspace-screen-container">
-            {/* div de fondo */}
             <div className="workspace-bg-arch" aria-hidden="true"></div>
 
             <WorkspaceHeroHeader />

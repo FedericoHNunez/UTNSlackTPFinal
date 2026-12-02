@@ -1,35 +1,30 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import useForm from "../../hooks/useForm.js";
 import { useInviteNewUser } from "../../hooks/fetch/useWorkspace.js";
 import { UserContext } from "../../Context/UserContext/UserContext.jsx";
 import { Modal } from "./Modal.jsx";
 
-export const InvitationModal = ({ isOpen = true, onClose }) => {
+export const InvitationModal = ({ onClose }) => {
     const { userToken } = useContext(UserContext);
-    const initial_form = { email: "" };
-    const { formState, handleChangeInput, resetForm } = useForm(initial_form);
+    const { formState, handleChangeInput, resetForm } = useForm({ email: "" });
     const [isButtonLocked, setIsButtonLocked] = useState(false);
     const submittingRef = useRef(false);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
     const {
         invite_new_user_loading,
         invite_new_user_error,
         invite_new_user_response,
-        inviteNewUser
+        inviteNewUser,
     } = useInviteNewUser();
 
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         submittingRef.current = false;
         setIsButtonLocked(false);
         resetForm();
-        if (onClose) onClose();
-    };
-
-    useEffect(() => {
-        if (!isOpen) {
-            submittingRef.current = false;
-            setIsButtonLocked(false);
-        }
-    }, [isOpen]);
+        onCloseRef.current?.();
+    }, [resetForm]);
 
     useEffect(() => {
         if (invite_new_user_error && !invite_new_user_loading) {
@@ -39,22 +34,17 @@ export const InvitationModal = ({ isOpen = true, onClose }) => {
     }, [invite_new_user_error, invite_new_user_loading]);
 
     useEffect(() => {
-        if (
-            isOpen &&
-            invite_new_user_response &&
-            !invite_new_user_loading &&
-            !invite_new_user_error
-        ) {
+        if (invite_new_user_response && !invite_new_user_loading && !invite_new_user_error) {
             const timer = setTimeout(() => {
                 handleClose();
             }, 1500);
             return () => clearTimeout(timer);
         }
     }, [
-        isOpen,
         invite_new_user_response,
         invite_new_user_loading,
-        invite_new_user_error
+        invite_new_user_error,
+        handleClose,
     ]);
 
     const onSubmit = (e) => {
@@ -66,9 +56,14 @@ export const InvitationModal = ({ isOpen = true, onClose }) => {
     };
 
     return (
-        <Modal isOpen={isOpen} onClose={handleClose} title="Invitar personas a unirse a Slack">
+        <Modal
+            isOpen={true}
+            onClose={handleClose}
+            title="Invitar personas a unirse a Slack"
+        >
             <p className="modal-subtitle">
-                Ingresa el correo electrónico de la persona que deseas invitar a unirse a nuestra plataforma.
+                Ingresa el correo electrónico de la persona que deseas invitar a
+                unirse a nuestra plataforma.
             </p>
 
             <form className="login-form" onSubmit={onSubmit}>
@@ -93,7 +88,8 @@ export const InvitationModal = ({ isOpen = true, onClose }) => {
 
                 {invite_new_user_response && !invite_new_user_loading && (
                     <div className="login-alert login-alert-success">
-                        {invite_new_user_response.message || "Invitación enviada correctamente."}
+                        {invite_new_user_response.message ||
+                            "Invitación enviada correctamente."}
                     </div>
                 )}
 

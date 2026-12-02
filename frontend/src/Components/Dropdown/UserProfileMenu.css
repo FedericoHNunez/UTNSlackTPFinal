@@ -1,17 +1,11 @@
 /* =========================================================
-   UserProfileMenu - Botón de Sesión ("Me") + Menú Desplegable
+   UserProfileMenu - Botón de Sesión + Menú Desplegable
    ========================================================= */
 
 .user-profile-menu {
     position: relative;
     display: inline-flex;
     align-items: center;
-}
-
-.user-profile-menu--with-label {
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
 }
 
 .user-profile-menu-trigger {
@@ -34,23 +28,6 @@
     filter: brightness(1.06);
 }
 
-.user-profile-menu-trigger--row {
-    width: 100%;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 1.2rem;
-    padding: 0.6rem 0.8rem;
-    border-radius: 0.8rem;
-    color: rgba(255, 255, 255, 0.92);
-    transition: background-color 0.15s ease;
-}
-
-.user-profile-menu-trigger--row:hover {
-    background-color: rgba(255, 255, 255, 0.14);
-}
-
 .user-profile-menu-avatar {
     position: relative;
     background: linear-gradient(135deg, #e8dff0 0%, #cbb8dc 100%);
@@ -67,25 +44,4 @@
     height: 3.6rem;
     border-radius: 0.9rem;
     font-size: 1.5rem;
-}
-
-.user-profile-menu-avatar--sm {
-    width: 3rem;
-    height: 3rem;
-    border-radius: 0.75rem;
-    font-size: 1.35rem;
-}
-
-.user-profile-menu-trigger--row .user-profile-menu-avatar {
-    width: 3.4rem;
-    height: 3.4rem;
-    border-radius: 0.8rem;
-    font-size: 1.4rem;
-}
-
-.user-profile-menu-label {
-    font-size: var(--font-size-p);
-    font-weight: 700;
-    text-align: left;
-    color: var(--color-white);
 }

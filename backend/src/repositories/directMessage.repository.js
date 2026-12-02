@@ -1,88 +1,84 @@
-import mongoose from 'mongoose';
-import BaseRepository from './base.repository.js';
-import directMessageModel from '../models/directMessage.model.js';
+import mongoose from "mongoose";
+import BaseRepository from "./base.repository.js";
+import directMessageModel from "../models/directMessage.model.js";
 
 class DirectMessageRepository extends BaseRepository {
     constructor() {
-        super(directMessageModel, ['content']);
+        super(directMessageModel);
     }
 
-
+    // Agrupa mensajes directos por contacto y obtiene la vista previa más reciente
     async getConversationsByUserId(id_user) {
         const userObjectId = new mongoose.Types.ObjectId(id_user);
 
         return await this.model.aggregate([
-            // 1. Filtrar los mensajes donde el usuario es emisor o receptor
+            // Filtra mensajes donde el usuario es emisor o receptor
             {
                 $match: {
                     $or: [
                         { id_sender: userObjectId },
-                        { id_receiver: userObjectId }
-                    ]
-                }
+                        { id_receiver: userObjectId },
+                    ],
+                },
             },
-            // 2. Ordenar del más nuevo al más viejo
             {
-                $sort: { createdAt: -1 }
+                $sort: { createdAt: -1 },
             },
-            // 3. Obtener el id del otro usuario (contacto)
+            // Identifica al contacto contraparte de la conversación
             {
                 $addFields: {
                     contactId: {
                         $cond: {
-                            if: { $eq: ['$id_sender', userObjectId] },
-                            then: '$id_receiver',
-                            else: '$id_sender'
-                        }
-                    }
-                }
+                            if: { $eq: ["$id_sender", userObjectId] },
+                            then: "$id_receiver",
+                            else: "$id_sender",
+                        },
+                    },
+                },
             },
-            // 4. Agrupar por contacto y tomar el primer mensaje (el más reciente)
+            // Conserva el último mensaje intercambiado con cada contacto
             {
                 $group: {
-                    _id: '$contactId',
+                    _id: "$contactId",
                     lastMessage: {
                         $first: {
                             $cond: [
-                                { $eq: ['$active', false] },
-                                'Este mensaje fue eliminado.',
-                                '$content'
-                            ]
-                        }
+                                { $eq: ["$active", false] },
+                                "Este mensaje fue eliminado.",
+                                "$content",
+                            ],
+                        },
                     },
-                    lastMessageAt: { $first: '$createdAt' }
-                }
+                    lastMessageAt: { $first: "$createdAt" },
+                },
             },
-            // 5. Poblar información del usuario desde la colección 'users'
+            // Puebla los datos públicos del usuario contacto
             {
                 $lookup: {
-                    from: 'users',
-                    localField: '_id',
-                    foreignField: '_id',
-                    as: 'contact'
-                }
+                    from: "users",
+                    localField: "_id",
+                    foreignField: "_id",
+                    as: "contact",
+                },
             },
-            // 6. Desarmar el array de contacto
             {
-                $unwind: '$contact'
+                $unwind: "$contact",
             },
-            // 7. Formatear la respuesta limpia
             {
                 $project: {
                     _id: 0,
                     contact: {
-                        _id: '$contact._id',
-                        userName: '$contact.userName',
-                        email: '$contact.email'
+                        _id: "$contact._id",
+                        userName: "$contact.userName",
+                        email: "$contact.email",
                     },
                     lastMessage: 1,
-                    lastMessageAt: 1
-                }
+                    lastMessageAt: 1,
+                },
             },
-            // 8. Ordenar las conversaciones por fecha del último mensaje
             {
-                $sort: { lastMessageAt: -1 }
-            }
+                $sort: { lastMessageAt: -1 },
+            },
         ]);
     }
 
@@ -91,22 +87,23 @@ class DirectMessageRepository extends BaseRepository {
             .find({
                 $or: [
                     { id_sender: sender_id, id_receiver: receiver_id },
-                    { id_sender: receiver_id, id_receiver: sender_id }
-                ]
+                    { id_sender: receiver_id, id_receiver: sender_id },
+                ],
             })
             .sort({ createdAt: 1 })
-            .populate('id_receiver', 'userName')
-            .populate('id_sender', 'userName');
+            .populate("id_receiver", "userName")
+            .populate("id_sender", "userName");
     }
 
+    // Baja lógica del mensaje directo conservando la traza en el chat
     async softDeleteById(message_id) {
         return await this.model.findByIdAndUpdate(
             message_id,
             {
                 active: false,
-                content: 'Este mensaje fue eliminado.'
+                content: "Este mensaje fue eliminado.",
             },
-            { returnDocument: 'after' }
+            { returnDocument: "after" }
         );
     }
 
@@ -114,23 +111,22 @@ class DirectMessageRepository extends BaseRepository {
         if (!Array.isArray(workspaceMemberIds) || workspaceMemberIds.length === 0) {
             return [];
         }
+
         return await this.model
             .find({
                 active: { $ne: false },
                 content: { $regex: regex },
                 $or: [
                     { id_sender: userId, id_receiver: { $in: workspaceMemberIds } },
-                    { id_receiver: userId, id_sender: { $in: workspaceMemberIds } }
-                ]
+                    { id_receiver: userId, id_sender: { $in: workspaceMemberIds } },
+                ],
             })
-            .populate('id_sender', 'userName email')
-            .populate('id_receiver', 'userName email')
+            .populate("id_sender", "userName email")
+            .populate("id_receiver", "userName email")
             .sort({ createdAt: -1 })
             .limit(limit);
     }
-
 }
-
 
 const directMessageRepository = new DirectMessageRepository();
 export default directMessageRepository;

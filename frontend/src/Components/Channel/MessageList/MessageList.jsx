@@ -44,7 +44,7 @@ export const MessageList = () => {
         if (channel_id) {
             setCurrentChannel_id(channel_id);
         }
-    }, [channel_id]);
+    }, [channel_id, setCurrentChannel_id]);
 
     const messagesGroupe = messageGrouper(currentMessagesList);
 

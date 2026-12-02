@@ -167,44 +167,6 @@
     background-color: rgba(236, 178, 46, 0.26);
 }
 
-/* Avatar inferior del usuario con indicador de estado verde */
-.workspace-nav-desktop-profile-wrapper {
-    position: relative;
-}
-
-.workspace-nav-desktop-user-avatar {
-    position: relative;
-    width: 3.6rem;
-    height: 3.6rem;
-    border-radius: 0.9rem;
-    background: linear-gradient(135deg, #e8dff0 0%, #cbb8dc 100%);
-    color: var(--color-header-bg);
-    font-weight: 800;
-    font-size: 1.5rem;
-    border: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    user-select: none;
-    transition: transform 0.12s ease, filter 0.15s ease;
-}
-
-.workspace-nav-desktop-user-avatar:hover {
-    filter: brightness(1.06);
-}
-
-.workspace-nav-desktop-status-dot {
-    position: absolute;
-    right: -0.2rem;
-    bottom: -0.2rem;
-    width: 1.1rem;
-    height: 1.1rem;
-    border-radius: 50%;
-    background-color: var(--color-accent-green);
-    border: 0.2rem solid var(--color-header-bg);
-}
-
 /* Adaptación para pantallas Desktop con poca altura vertical */
 @media (min-width: 769px) and (max-height: 620px) {
     .workspace-nav-desktop-list {

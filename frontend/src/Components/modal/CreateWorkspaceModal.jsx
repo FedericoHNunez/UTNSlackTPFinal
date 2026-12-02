@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import useForm from "../../hooks/useForm.js";
 import { WorkspaceContext } from "../../Context/WorkspaceContext/WorkspaceContext.jsx";
 import { Modal } from "./Modal.jsx";
@@ -8,24 +8,29 @@ export const CreateWorkspaceModal = ({ isOpen = false, onClose }) => {
         create_workspace_loading,
         create_workspace_error,
         create_workspace_response,
-        handleCreateWorkspace
+        handleCreateWorkspace,
     } = useContext(WorkspaceContext);
 
     const [step, setStep] = useState(1);
     const [hasSubmitted, setHasSubmitted] = useState(false);
     const [isButtonLocked, setIsButtonLocked] = useState(false);
     const submittingRef = useRef(false);
-    const initial_form = { name: "", description: "" };
-    const { formState, handleChangeInput, resetForm } = useForm(initial_form);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
 
-    const handleClose = () => {
+    const { formState, handleChangeInput, resetForm } = useForm({
+        name: "",
+        description: "",
+    });
+
+    const handleClose = useCallback(() => {
         submittingRef.current = false;
         setIsButtonLocked(false);
         setStep(1);
         setHasSubmitted(false);
         resetForm();
-        if (onClose) onClose();
-    };
+        onCloseRef.current?.();
+    }, [resetForm]);
 
     useEffect(() => {
         if (!isOpen) {
@@ -60,7 +65,8 @@ export const CreateWorkspaceModal = ({ isOpen = false, onClose }) => {
         hasSubmitted,
         create_workspace_response,
         create_workspace_loading,
-        create_workspace_error
+        create_workspace_error,
+        handleClose,
     ]);
 
     const handleNextStep = (e) => {
@@ -138,9 +144,7 @@ export const CreateWorkspaceModal = ({ isOpen = false, onClose }) => {
 
                     <form className="login-form" onSubmit={handleSubmit}>
                         <div className="login-field">
-                            <label htmlFor="workspace-description">
-                                Descripción
-                            </label>
+                            <label htmlFor="workspace-description">Descripción</label>
                             <textarea
                                 id="workspace-description"
                                 name="description"
@@ -186,9 +190,7 @@ export const CreateWorkspaceModal = ({ isOpen = false, onClose }) => {
                                     !formState.description.trim()
                                 }
                             >
-                                {create_workspace_loading
-                                    ? "Creando..."
-                                    : "Crear"}
+                                {create_workspace_loading ? "Creando..." : "Crear"}
                             </button>
                         </div>
                     </form>
@@ -199,4 +201,3 @@ export const CreateWorkspaceModal = ({ isOpen = false, onClose }) => {
 };
 
 export default CreateWorkspaceModal;
-

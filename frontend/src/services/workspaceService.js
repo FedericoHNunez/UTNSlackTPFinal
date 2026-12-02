@@ -3,13 +3,19 @@ import ENVIRONMENT from "../config/envConfig.js";
 const url_backend = ENVIRONMENT.URL_BACKEND;
 
 export async function getWorkspaceByUserService(userToken) {
-    const response = await fetch(`${url_backend}/api/workspaces`, {
+    const response_http = await fetch(`${url_backend}/api/workspaces`, {
         method: "GET",
         headers: {
             Authorization: `Bearer ${userToken}`,
         },
     });
-    return response.json();
+
+    const response_body = await response_http.json();
+    if (!response_body.ok) {
+        throw new Error(response_body.message);
+    }
+
+    return response_body;
 }
 
 export async function createWorkspaceService(name, description, userToken) {
@@ -97,9 +103,7 @@ export async function searchInWorkspaceService(workspace_id, query, token, signa
 
     const response_body = await response_http.json();
     if (!response_body.ok) {
-        throw new Error(
-            response_body.message || "Error al buscar en el espacio de trabajo."
-        );
+        throw new Error(response_body.message || "Error al buscar en el espacio de trabajo.");
     }
 
     return response_body;

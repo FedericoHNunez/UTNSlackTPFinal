@@ -1,32 +1,30 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { MembersContext } from "../../Context/MembersContext/MembersContext.jsx";
 import { Modal } from "./Modal.jsx";
 
-export const LeaveWorkspaceModal = ({
-    isOpen = false,
-    onClose,
-    workspaceName
-}) => {
+export const LeaveWorkspaceModal = ({ isOpen = false, onClose, workspaceName }) => {
     const { workspace_id } = useParams();
     const navigate = useNavigate();
     const {
         leave_workspace_loading,
         leave_workspace_error,
         leave_workspace_response,
-        handleLeaveWorkspace
+        handleLeaveWorkspace,
     } = useContext(MembersContext);
 
     const [hasSubmitted, setHasSubmitted] = useState(false);
     const [isButtonLocked, setIsButtonLocked] = useState(false);
     const submittingRef = useRef(false);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
 
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         submittingRef.current = false;
         setIsButtonLocked(false);
         setHasSubmitted(false);
-        if (onClose) onClose();
-    };
+        onCloseRef.current?.();
+    }, []);
 
     useEffect(() => {
         if (!isOpen) {
@@ -62,7 +60,9 @@ export const LeaveWorkspaceModal = ({
         hasSubmitted,
         leave_workspace_response,
         leave_workspace_loading,
-        leave_workspace_error
+        leave_workspace_error,
+        handleClose,
+        navigate,
     ]);
 
     const handleConfirmLeave = (e) => {
@@ -129,9 +129,7 @@ export const LeaveWorkspaceModal = ({
                         className="login-submit-btn channel-header-delete-btn"
                         disabled={isButtonLocked || leave_workspace_loading}
                     >
-                        {leave_workspace_loading
-                            ? "Saliendo..."
-                            : "Salir del espacio"}
+                        {leave_workspace_loading ? "Saliendo..." : "Salir del espacio"}
                     </button>
                 </div>
             </form>

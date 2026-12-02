@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { UserContext } from "../../Context/UserContext/UserContext.jsx";
 import { Modal } from "./Modal.jsx";
 
@@ -6,25 +6,29 @@ export const DeactivateAccountModal = ({
     isOpen = false,
     onClose,
     userName,
-    onDeactivated
+    onDeactivated,
 }) => {
     const {
         delete_user_loading,
         delete_user_error,
         delete_user_response,
-        handleDeleteUser
+        handleDeleteUser,
     } = useContext(UserContext);
 
     const [hasSubmitted, setHasSubmitted] = useState(false);
     const [isButtonLocked, setIsButtonLocked] = useState(false);
     const submittingRef = useRef(false);
+    const onCloseRef = useRef(onClose);
+    const onDeactivatedRef = useRef(onDeactivated);
+    onCloseRef.current = onClose;
+    onDeactivatedRef.current = onDeactivated;
 
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         submittingRef.current = false;
         setIsButtonLocked(false);
         setHasSubmitted(false);
-        if (onClose) onClose();
-    };
+        onCloseRef.current?.();
+    }, []);
 
     useEffect(() => {
         if (!isOpen) {
@@ -51,9 +55,7 @@ export const DeactivateAccountModal = ({
         ) {
             const timer = setTimeout(() => {
                 handleClose();
-                if (typeof onDeactivated === "function") {
-                    onDeactivated();
-                }
+                onDeactivatedRef.current?.();
             }, 1500);
             return () => clearTimeout(timer);
         }
@@ -62,7 +64,8 @@ export const DeactivateAccountModal = ({
         hasSubmitted,
         delete_user_response,
         delete_user_loading,
-        delete_user_error
+        delete_user_error,
+        handleClose,
     ]);
 
     const handleConfirmDeactivate = (e) => {
@@ -75,11 +78,7 @@ export const DeactivateAccountModal = ({
     };
 
     return (
-        <Modal
-            isOpen={isOpen}
-            onClose={handleClose}
-            title="Desactivar cuenta"
-        >
+        <Modal isOpen={isOpen} onClose={handleClose} title="Desactivar cuenta">
             <p className="modal-subtitle">
                 ¿Estás seguro de que deseas desactivar tu cuenta
                 {userName ? (
@@ -135,9 +134,7 @@ export const DeactivateAccountModal = ({
                         className="login-submit-btn channel-header-delete-btn"
                         disabled={isButtonLocked || delete_user_loading}
                     >
-                        {delete_user_loading
-                            ? "Desactivando..."
-                            : "Desactivar cuenta"}
+                        {delete_user_loading ? "Desactivando..." : "Desactivar cuenta"}
                     </button>
                 </div>
             </form>

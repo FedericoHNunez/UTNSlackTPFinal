@@ -1,33 +1,25 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import useForm from "../../hooks/useForm.js";
 import useRequest from "../../hooks/fetch/useRequest.js";
 import { requestReactivateAccount } from "../../services/authService.js";
 import { Modal } from "./Modal.jsx";
 
-export const ReactivateAccountModal = ({
-    isOpen = true,
-    onClose,
-    initialEmail = ""
-}) => {
-    const initial_form = { email: initialEmail };
-    const { formState, handleChangeInput, resetForm } = useForm(initial_form);
+export const ReactivateAccountModal = ({ onClose, initialEmail = "" }) => {
+    const { formState, handleChangeInput, resetForm } = useForm({
+        email: initialEmail,
+    });
     const { loading, error, response, sendRequest } = useRequest();
     const [isButtonLocked, setIsButtonLocked] = useState(false);
     const submittingRef = useRef(false);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
 
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         submittingRef.current = false;
         setIsButtonLocked(false);
         resetForm();
-        if (onClose) onClose();
-    };
-
-    useEffect(() => {
-        if (!isOpen) {
-            submittingRef.current = false;
-            setIsButtonLocked(false);
-        }
-    }, [isOpen]);
+        onCloseRef.current?.();
+    }, [resetForm]);
 
     useEffect(() => {
         if (error && !loading) {
@@ -37,13 +29,13 @@ export const ReactivateAccountModal = ({
     }, [error, loading]);
 
     useEffect(() => {
-        if (isOpen && response && !loading && !error) {
+        if (response && !loading && !error) {
             const timer = setTimeout(() => {
                 handleClose();
             }, 1500);
             return () => clearTimeout(timer);
         }
-    }, [isOpen, response, loading, error]);
+    }, [response, loading, error, handleClose]);
 
     const onSubmit = (e) => {
         e.preventDefault();
@@ -54,11 +46,7 @@ export const ReactivateAccountModal = ({
     };
 
     return (
-        <Modal
-            isOpen={isOpen}
-            onClose={handleClose}
-            title="Reactivar cuenta"
-        >
+        <Modal isOpen={true} onClose={handleClose} title="Reactivar cuenta">
             <p className="modal-subtitle">
                 Ingresa el correo electrónico de tu cuenta desactivada y te
                 enviaremos un enlace para volver a activarla.
@@ -81,9 +69,7 @@ export const ReactivateAccountModal = ({
                 </div>
 
                 {error && !loading && (
-                    <div className="login-alert login-alert-error">
-                        {error}
-                    </div>
+                    <div className="login-alert login-alert-error">{error}</div>
                 )}
 
                 {response && !loading && (

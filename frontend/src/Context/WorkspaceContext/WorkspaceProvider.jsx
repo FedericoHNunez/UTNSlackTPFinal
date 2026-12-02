@@ -1,46 +1,46 @@
-import { useState, useContext, useEffect } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { Outlet } from "react-router";
 import { WorkspaceContext } from "./WorkspaceContext.jsx";
 import {
     useGetWorkspaceList,
     useCreateWorkspace,
     useEditWorkspace,
-    useDeleteWorkspace
+    useDeleteWorkspace,
 } from "../../hooks/fetch/useWorkspace.js";
 import { UserContext } from "../UserContext/UserContext.jsx";
 import { capitalizeListFields } from "../../hooks/useCapitalize.js";
 
 export const WorkspaceProvider = () => {
-
     const [currentWorkspace_id, setCurrentWorkspace_id] = useState(null);
     const [currentWorkspaceList, setCurrentWorkspaceList] = useState(null);
     const { userToken } = useContext(UserContext);
+
     const {
         get_workspace_loading,
-        get_workspace_error, 
+        get_workspace_error,
         get_workspace_response,
-        getWorkspaceList
+        getWorkspaceList,
     } = useGetWorkspaceList(userToken);
 
     const {
         create_workspace_loading,
         create_workspace_error,
         create_workspace_response,
-        createWorkspace
+        createWorkspace,
     } = useCreateWorkspace();
 
     const {
         edit_workspace_loading,
         edit_workspace_error,
         edit_workspace_response,
-        editWorkspace
+        editWorkspace,
     } = useEditWorkspace();
 
     const {
         delete_workspace_loading,
         delete_workspace_error,
         delete_workspace_response,
-        deleteWorkspace
+        deleteWorkspace,
     } = useDeleteWorkspace();
 
     useEffect(() => {
@@ -48,7 +48,7 @@ export const WorkspaceProvider = () => {
             setCurrentWorkspaceList(
                 capitalizeListFields(get_workspace_response.data.workspaces, [
                     "workspace_name",
-                    "workspace_description"
+                    "workspace_description",
                 ])
             );
         }
@@ -58,19 +58,19 @@ export const WorkspaceProvider = () => {
         if (create_workspace_response?.data?.workspace) {
             getWorkspaceList(false);
         }
-    }, [create_workspace_response]);
+    }, [create_workspace_response, getWorkspaceList]);
 
     useEffect(() => {
         if (edit_workspace_response?.data?.workspace) {
             getWorkspaceList(false);
         }
-    }, [edit_workspace_response]);
+    }, [edit_workspace_response, getWorkspaceList]);
 
     useEffect(() => {
         if (delete_workspace_response?.ok) {
             getWorkspaceList(false);
         }
-    }, [delete_workspace_response]);
+    }, [delete_workspace_response, getWorkspaceList]);
 
     const handleCreateWorkspace = (name, description) => {
         createWorkspace(name, description, userToken);
@@ -84,12 +84,11 @@ export const WorkspaceProvider = () => {
         deleteWorkspace(workspace_id, userToken);
     };
 
-    const refreshWorkspaces = () => getWorkspaceList(false);
+    const refreshWorkspaces = useCallback(() => getWorkspaceList(false), [getWorkspaceList]);
 
     const values = {
         get_workspace_loading,
         get_workspace_error,
-        getWorkspaceList,
         refreshWorkspaces,
         currentWorkspaceList,
         currentWorkspace_id,
@@ -105,7 +104,7 @@ export const WorkspaceProvider = () => {
         delete_workspace_loading,
         delete_workspace_error,
         delete_workspace_response,
-        handleDeleteWorkspace
+        handleDeleteWorkspace,
     };
 
     return (
@@ -114,4 +113,3 @@ export const WorkspaceProvider = () => {
         </WorkspaceContext.Provider>
     );
 };
-

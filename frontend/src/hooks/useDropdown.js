@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+// Controla apertura/cierre de menús desplegables y cierra al hacer clic fuera
 export function useDropdown(initialState = false, ignoreRef = null) {
     const [isOpen, setIsOpen] = useState(initialState);
     const dropdownRef = useRef(null);
 
-    const toggle = () => setIsOpen((prev) => !prev);
-    const close = () => setIsOpen(false);
-    const open = () => setIsOpen(true);
+    const toggle = useCallback(() => setIsOpen((prev) => !prev), []);
+    const close = useCallback(() => setIsOpen(false), []);
+    const open = useCallback(() => setIsOpen(true), []);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -25,11 +26,10 @@ export function useDropdown(initialState = false, ignoreRef = null) {
 
     return {
         isOpen,
-        setIsOpen,
         toggle,
         close,
         open,
-        dropdownRef
+        dropdownRef,
     };
 }
 

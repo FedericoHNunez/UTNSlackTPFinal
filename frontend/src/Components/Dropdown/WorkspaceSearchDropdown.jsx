@@ -1,6 +1,7 @@
 import { formatConversationDate } from "../../constants/dateConstants.js";
 import "./WorkspaceSearchDropdown.css";
 
+// Resalta en el texto las coincidencias del término buscado escapando RegExp
 function HighlightMatch({ text = "", query = "" }) {
     const cleanText = String(text);
     const trimmed = query.trim();

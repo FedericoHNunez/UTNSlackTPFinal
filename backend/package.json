@@ -1,18 +1,16 @@
 {
-  "name": "clase_10_node",
+  "name": "utn-slack-backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "API REST para UTN Slack Clone - Trabajo Práctico Final",
   "main": "src/main.js",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node ./src/main.js",
     "dev": "nodemon ./src/main.js",
     "decrypt-log": "node ./src/scripts/decryptLog.js"
   },
-  "keywords": [],
-  "author": "",
+  "author": "Federico H. Nuñez",
   "license": "ISC",
-  "type": "module",
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
@@ -22,14 +20,9 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.10.1",
     "nodemailer": "^10.1.0",
-    "swagger-jsdoc": "^6.3.0",
-    "swagger-ui-express": "^5.0.1",
-    "uuid": "^14.0.2"
+    "swagger-jsdoc": "^6.3.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
-  },
-  "allowScripts": {
-    "bcrypt@6.0.0": true
   }
 }

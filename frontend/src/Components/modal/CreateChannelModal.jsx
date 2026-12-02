@@ -1,19 +1,15 @@
-import { useContext, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import useForm from "../../hooks/useForm.js";
 import { ChannelContext } from "../../Context/ChannelContext/ChannelContext.jsx";
 import { Modal } from "./Modal.jsx";
 
-export const CreateChannelModal = ({
-    triggerClassName = "channel-list-create-btn",
-    iconClassName = "channel-list-create-icon",
-    label = "Crear canal"
-}) => {
+export const CreateChannelModal = () => {
     const {
         create_channel_loading,
         create_channel_error,
         create_channel_response,
-        handleCreateChannel
+        handleCreateChannel,
     } = useContext(ChannelContext);
 
     const { workspace_id } = useParams();
@@ -25,9 +21,12 @@ export const CreateChannelModal = ({
     const [showCreateChannelModal, setShowCreateChannelModal] = useState(false);
     const [hasSubmitted, setHasSubmitted] = useState(false);
     const [isButtonLocked, setIsButtonLocked] = useState(false);
+    // Bloqueo sincrónico para evitar envíos duplicados por doble clic
     const submittingRef = useRef(false);
-    const initial_form = { name: "", description: "" };
-    const { formState, handleChangeInput, resetForm } = useForm(initial_form);
+    const { formState, handleChangeInput, resetForm } = useForm({
+        name: "",
+        description: "",
+    });
 
     const handleOpenModal = () => {
         submittingRef.current = false;
@@ -35,13 +34,14 @@ export const CreateChannelModal = ({
         setHasSubmitted(false);
         setShowCreateChannelModal(true);
     };
-    const handleCloseModal = () => {
+
+    const handleCloseModal = useCallback(() => {
         submittingRef.current = false;
         setIsButtonLocked(false);
         setHasSubmitted(false);
         resetForm();
         setShowCreateChannelModal(false);
-    };
+    }, [resetForm]);
 
     useEffect(() => {
         if (hasSubmitted && create_channel_error && !create_channel_loading) {
@@ -75,7 +75,8 @@ export const CreateChannelModal = ({
         create_channel_loading,
         create_channel_error,
         workspace_id,
-        navigate
+        navigate,
+        handleCloseModal,
     ]);
 
     const onSubmit = (e) => {
@@ -91,13 +92,13 @@ export const CreateChannelModal = ({
         <>
             <button
                 type="button"
-                className={triggerClassName}
+                className="channel-list-create-btn"
                 onClick={handleOpenModal}
             >
-                <span className={iconClassName} aria-hidden="true">
+                <span className="channel-list-create-icon" aria-hidden="true">
                     +
                 </span>
-                <span>{label}</span>
+                <span>Crear canal</span>
             </button>
 
             <Modal

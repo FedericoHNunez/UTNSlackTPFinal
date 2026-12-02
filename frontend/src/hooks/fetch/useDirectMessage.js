@@ -1,35 +1,38 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import useRequest from "./useRequest.js";
 import {
     getDirectConversations,
     getDirectMessagesByUserId,
     createDirectMessage as createDirectMessageService,
     editDirectMessage as editDirectMessageService,
-    deleteDirectMessage as deleteDirectMessageService
+    deleteDirectMessage as deleteDirectMessageService,
 } from "../../services/directMessageService.js";
 
 export const useGetDirectMessages = (user_id, userToken, workspace_id) => {
     const { response, error, loading, sendRequest } = useRequest();
 
-    const getDirectMessages = (showLoading = true) => {
-        if (user_id && userToken && workspace_id) {
-            return sendRequest(
-                () => getDirectMessagesByUserId(user_id, userToken, workspace_id),
-                showLoading
-            );
-        }
-        return Promise.resolve();
-    };
+    const getDirectMessages = useCallback(
+        (showLoading = true) => {
+            if (user_id && userToken && workspace_id) {
+                return sendRequest(
+                    () => getDirectMessagesByUserId(user_id, userToken, workspace_id),
+                    showLoading
+                );
+            }
+            return Promise.resolve();
+        },
+        [user_id, userToken, workspace_id, sendRequest]
+    );
 
     useEffect(() => {
         getDirectMessages();
-    }, [user_id, userToken, workspace_id]);
+    }, [getDirectMessages]);
 
     return {
         get_direct_messages_response: response,
         get_direct_messages_error: error,
         get_direct_messages_loading: loading,
-        getDirectMessages
+        getDirectMessages,
     };
 };
 
@@ -46,29 +49,35 @@ export const useCreateDirectMessage = () => {
         create_direct_message_response: response,
         create_direct_message_error: error,
         create_direct_message_loading: loading,
-        createDirectMessage
+        createDirectMessage,
     };
 };
 
 export const useGetConversations = (userToken, workspace_id) => {
     const { response, error, loading, sendRequest } = useRequest();
 
-    const getConversations = (showLoading = true) => {
-        if (userToken && workspace_id) {
-            return sendRequest(() => getDirectConversations(userToken, workspace_id), showLoading);
-        }
-        return Promise.resolve();
-    };
+    const getConversations = useCallback(
+        (showLoading = true) => {
+            if (userToken && workspace_id) {
+                return sendRequest(
+                    () => getDirectConversations(userToken, workspace_id),
+                    showLoading
+                );
+            }
+            return Promise.resolve();
+        },
+        [userToken, workspace_id, sendRequest]
+    );
 
     useEffect(() => {
         getConversations();
-    }, [userToken, workspace_id]);
+    }, [getConversations]);
 
     return {
         get_conversations_response: response,
         get_conversations_error: error,
         get_conversations_loading: loading,
-        getConversations
+        getConversations,
     };
 };
 
@@ -85,7 +94,7 @@ export const useEditDirectMessage = () => {
         edit_direct_message_response: response,
         edit_direct_message_error: error,
         edit_direct_message_loading: loading,
-        editDirectMessage
+        editDirectMessage,
     };
 };
 
@@ -102,6 +111,6 @@ export const useDeleteDirectMessage = () => {
         delete_direct_message_response: response,
         delete_direct_message_error: error,
         delete_direct_message_loading: loading,
-        deleteDirectMessage
+        deleteDirectMessage,
     };
 };

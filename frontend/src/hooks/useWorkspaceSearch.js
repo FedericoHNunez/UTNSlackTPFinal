@@ -38,6 +38,7 @@ export function useWorkspaceSearch({ isOpen, openDropdown, closeDropdown }) {
     const inputRef = useRef(null);
     const [prevWorkspaceId, setPrevWorkspaceId] = useState(activeWorkspaceId);
 
+    // Reinicia consulta y pestaña al cambiar de espacio de trabajo
     if (prevWorkspaceId !== activeWorkspaceId) {
         setPrevWorkspaceId(activeWorkspaceId);
         if (query) {
@@ -50,6 +51,7 @@ export function useWorkspaceSearch({ isOpen, openDropdown, closeDropdown }) {
 
     const trimmedQuery = query.trim();
 
+    // Búsqueda remota con debounce y cancelación automática mediante AbortController
     useEffect(() => {
         if (!trimmedQuery || !activeWorkspaceId || !userToken) {
             setRemoteResults({
@@ -291,6 +293,7 @@ export function useWorkspaceSearch({ isOpen, openDropdown, closeDropdown }) {
         [closeDropdown]
     );
 
+    // Atajo global Ctrl/Cmd + K para abrir el buscador
     useEffect(() => {
         const handleGlobalShortcut = (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {

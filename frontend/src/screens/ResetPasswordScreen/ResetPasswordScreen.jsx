@@ -34,10 +34,9 @@ export const ResetPasswordScreen = () => {
             changePassword(
                 formState.newPassword,
                 formState.confirmNewPassword,
-                token,
-            ),
+                token
+            )
         );
-     
     };
 
     return (

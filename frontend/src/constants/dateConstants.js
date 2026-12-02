@@ -1,3 +1,4 @@
+// Formatea una fecha ISO de manera contextual: hora (hoy), "Ayer" o DD/MM[/AA]
 export const formatConversationDate = (isoDate) => {
     if (!isoDate) return "";
     const date = new Date(isoDate);
@@ -12,7 +13,7 @@ export const formatConversationDate = (isoDate) => {
     if (isToday) {
         return date.toLocaleTimeString([], {
             hour: "2-digit",
-            minute: "2-digit"
+            minute: "2-digit",
         });
     }
 
@@ -30,6 +31,6 @@ export const formatConversationDate = (isoDate) => {
     return date.toLocaleDateString([], {
         day: "2-digit",
         month: "2-digit",
-        year: date.getFullYear() !== now.getFullYear() ? "2-digit" : undefined
+        year: date.getFullYear() !== now.getFullYear() ? "2-digit" : undefined,
     });
 };

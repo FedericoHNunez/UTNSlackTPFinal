@@ -2,11 +2,13 @@ import { Link } from "react-router";
 import useRequest from "../../../hooks/fetch/useRequest.js";
 import useForm from "../../../hooks/useForm.js";
 import { register } from "../../../services/authService.js";
-import "./RegisterForm.css";
 
 export const RegisterForm = () => {
-    const initial_state = { email: "", password: "", userName: "" };
-    const { formState, handleChangeInput } = useForm(initial_state);
+    const { formState, handleChangeInput } = useForm({
+        email: "",
+        password: "",
+        userName: "",
+    });
     const { loading, response, error, errorCode, sendRequest } = useRequest();
 
     const handleSubmit = (e) => {
@@ -58,13 +60,11 @@ export const RegisterForm = () => {
                 />
             </div>
 
-            { error && !loading && (
+            {error && !loading && (
                 <div className="register-alert register-alert-error">
-                    {errorCode === "already-registered" ? (
-                        <p>Usuario o email inválidos.</p>
-                    ) : errorCode === "ALREADY_EXISTS" ? (
+                    {errorCode === "ALREADY_REGISTERED" ? (
                         <div>
-                            <span>Usuario ya registrado.</span>
+                            <span>Usuario ya registrado. </span>
                             <Link to="/login" className="register-link">
                                 Iniciar sesión
                             </Link>
@@ -77,15 +77,12 @@ export const RegisterForm = () => {
 
             {response && !loading && (
                 <div className="register-alert register-alert-success">
-                    {response.message || "Registro exitoso. Revisa tu correo para verificar tu cuenta."}
+                    {response.message ||
+                        "Registro exitoso. Revisa tu correo para verificar tu cuenta."}
                 </div>
             )}
 
-            <button
-                type="submit"
-                className="register-submit-btn"
-                disabled={loading}
-            >
+            <button type="submit" className="register-submit-btn" disabled={loading}>
                 {loading ? "Enviando..." : "Crear cuenta"}
             </button>
         </form>
@@ -93,4 +90,3 @@ export const RegisterForm = () => {
 };
 
 export default RegisterForm;
-

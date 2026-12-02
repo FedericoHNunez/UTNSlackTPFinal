@@ -17,6 +17,7 @@ const PAD_X = 8;
 const ITEM_COUNT = 5;
 const INACTIVE_ICON_CENTER_Y = 16.5;
 
+// Genera el path SVG de la barra móvil con muesca curva centrada en el ítem activo
 function buildNotchedBarPath(width, height, cx) {
     const w = Math.max(width, 240);
     const h = height;
@@ -281,6 +282,7 @@ export function WorkspaceNavbarMobile() {
         return () => window.removeEventListener("resize", updateWidth);
     }, []);
 
+    // Interpola suavemente la posición de la burbuja activa entre pestañas
     useEffect(() => {
         const prefersReduced =
             typeof window !== "undefined" &&

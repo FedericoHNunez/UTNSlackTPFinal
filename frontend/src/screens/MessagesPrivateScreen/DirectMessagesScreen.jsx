@@ -69,7 +69,7 @@ export const DirectMessagesScreen = () => {
         if (create_direct_message_response?.data?.newDirectMessage) {
             resetForm();
         }
-    }, [create_direct_message_response]);
+    }, [create_direct_message_response, resetForm]);
 
     const handleSubmit = (e) => {
         e.preventDefault();

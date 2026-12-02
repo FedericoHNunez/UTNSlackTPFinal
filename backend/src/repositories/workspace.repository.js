@@ -1,13 +1,10 @@
-import BaseRepository from './base.repository.js';
-import workspaceModel from '../models/workspace.model.js';
-import channelModel from '../models/channel.model.js';
+import BaseRepository from "./base.repository.js";
+import workspaceModel from "../models/workspace.model.js";
 
 class WorkspaceRepository extends BaseRepository {
     constructor() {
-        super(workspaceModel, 'description');
+        super(workspaceModel);
     }
-
-
 }
 
 const workspaceRepository = new WorkspaceRepository();

@@ -65,18 +65,6 @@
     transform: translateY(0.6rem) scale(0.96);
 }
 
-/* Posición: Debajo ocupando el ancho del contenedor (ej: Avatar del Workspace en Drawer Mobile) */
-.dropdown-menu--bottom-full {
-    position: absolute;
-    top: calc(100% + 0.6rem);
-    left: 0;
-    right: 0;
-    padding: 1.2rem;
-    gap: 1rem;
-    transform-origin: top center;
-    transform: translateY(-0.6rem) scale(0.96);
-}
-
 /* Posición: Debajo a la izquierda (ej: Selector de Workspace en Header Mobile) */
 .dropdown-menu--bottom-left {
     position: absolute;
@@ -100,18 +88,6 @@
     padding: 1.2rem;
     gap: 1rem;
     transform-origin: bottom right;
-    transform: translateY(0.6rem) scale(0.96);
-}
-
-/* Posición: Arriba ocupando el ancho del contenedor (ej: Perfil en Drawer Mobile) */
-.dropdown-menu--top-full {
-    position: absolute;
-    bottom: calc(100% + 0.6rem);
-    left: 0;
-    right: 0;
-    padding: 1.2rem;
-    gap: 1rem;
-    transform-origin: bottom center;
     transform: translateY(0.6rem) scale(0.96);
 }
 
