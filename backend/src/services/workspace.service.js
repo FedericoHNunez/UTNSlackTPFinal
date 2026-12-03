@@ -197,6 +197,7 @@ class WorkspaceService {
             directMessageRepository.searchDirectMessagesInWorkspace(
                 user_id,
                 memberUserIds,
+                workspace_id,
                 searchRegex,
                 15
             ),

@@ -42,6 +42,11 @@ class MemberRepository extends BaseRepository {
             .find({ id_workspace: workspace_id })
             .populate("id_user", "userName email");
     }
+
+    // Obtiene solo los ObjectId de usuario de los miembros del workspace
+    async getMemberUserIdsByWorkspaceId(workspace_id) {
+        return await this.model.distinct("id_user", { id_workspace: workspace_id });
+    }
 }
 
 const memberRepository = new MemberRepository();

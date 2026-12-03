@@ -7,17 +7,31 @@ class DirectMessageRepository extends BaseRepository {
         super(directMessageModel);
     }
 
-    // Agrupa mensajes directos por contacto y obtiene la vista previa más reciente
-    async getConversationsByUserId(id_user) {
+    // Agrupa mensajes directos por contacto y obtiene la vista previa más reciente.
+    // Solo considera el workspace indicado y contactos que pertenecen a él.
+    async getConversationsByUserId(id_user, workspace_id, workspaceMemberIds = []) {
         const userObjectId = new mongoose.Types.ObjectId(id_user);
+        const workspaceObjectId = new mongoose.Types.ObjectId(workspace_id);
+        const memberObjectIds = (workspaceMemberIds || []).map((memberId) =>
+            memberId instanceof mongoose.Types.ObjectId
+                ? memberId
+                : new mongoose.Types.ObjectId(memberId)
+        );
 
         return await this.model.aggregate([
-            // Filtra mensajes donde el usuario es emisor o receptor
+            // Filtra mensajes del workspace y del usuario con contactos miembros
             {
                 $match: {
+                    id_workspace: workspaceObjectId,
                     $or: [
-                        { id_sender: userObjectId },
-                        { id_receiver: userObjectId },
+                        {
+                            id_sender: userObjectId,
+                            id_receiver: { $in: memberObjectIds },
+                        },
+                        {
+                            id_receiver: userObjectId,
+                            id_sender: { $in: memberObjectIds },
+                        },
                     ],
                 },
             },
@@ -82,9 +96,10 @@ class DirectMessageRepository extends BaseRepository {
         ]);
     }
 
-    async getMessagesByReceiverId(sender_id, receiver_id) {
+    async getMessagesByReceiverId(sender_id, receiver_id, workspace_id) {
         return await this.model
             .find({
+                id_workspace: workspace_id,
                 $or: [
                     { id_sender: sender_id, id_receiver: receiver_id },
                     { id_sender: receiver_id, id_receiver: sender_id },
@@ -107,13 +122,20 @@ class DirectMessageRepository extends BaseRepository {
         );
     }
 
-    async searchDirectMessagesInWorkspace(userId, workspaceMemberIds, regex, limit = 15) {
+    async searchDirectMessagesInWorkspace(
+        userId,
+        workspaceMemberIds,
+        workspace_id,
+        regex,
+        limit = 15
+    ) {
         if (!Array.isArray(workspaceMemberIds) || workspaceMemberIds.length === 0) {
             return [];
         }
 
         return await this.model
             .find({
+                id_workspace: workspace_id,
                 active: { $ne: false },
                 content: { $regex: regex },
                 $or: [

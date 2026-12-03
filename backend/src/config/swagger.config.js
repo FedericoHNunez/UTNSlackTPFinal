@@ -248,11 +248,15 @@ const DirectMessage = {
             ],
             description: 'Usuario receptor (poblado en GET /workspaces/{workspace_id}/directMessages/{user_id}).',
         },
+        id_workspace: {
+            ...objectId,
+            description: 'Workspace al que pertenece el mensaje directo; aísla el historial entre workspaces.',
+        },
         active: { type: 'boolean', example: true },
         createdAt: { type: 'string', format: 'date-time' },
         updatedAt: { type: 'string', format: 'date-time' },
     },
-    required: ['_id', 'content'],
+    required: ['_id', 'content', 'id_sender', 'id_receiver', 'id_workspace'],
 };
 
 /** Resumen de conversación (GET /directMessages) */
@@ -530,7 +534,7 @@ const swaggerSpec = swaggerJsdoc({
             { name: 'Channels', description: 'Canales dentro de un workspace.' },
             { name: 'Channel Messages', description: 'Mensajes dentro de un canal.' },
             { name: 'Members', description: 'Miembros e invitaciones de un workspace.' },
-            { name: 'Direct Messages', description: 'Mensajería directa entre usuarios.' },
+            { name: 'Direct Messages', description: 'Mensajería directa entre miembros de un workspace.' },
             { name: 'Status', description: 'Healthcheck del servidor.' },
         ],
         components: {

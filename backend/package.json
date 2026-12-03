@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node ./src/main.js",
     "dev": "nodemon ./src/main.js",
-    "decrypt-log": "node ./src/scripts/decryptLog.js"
+    "decrypt-log": "node ./src/scripts/decryptLog.js",
+    "backfill-dm-workspace": "node ./src/scripts/backfillDirectMessageWorkspace.js"
   },
   "author": "Federico H. Nuñez",
   "license": "ISC",
