@@ -22,7 +22,6 @@ export const DirectMessagesScreen = () => {
     const { user_id } = useParams();
     const {
         currentDirectMessages,
-        currentDirectConversations,
         get_direct_messages_loading,
         get_direct_messages_error,
         create_direct_message_response,
@@ -58,34 +57,14 @@ export const DirectMessagesScreen = () => {
 
     const { formState, handleChangeInput, resetForm } = useForm({ content: "" });
 
-    // La conversación ya trae al contacto; los miembros y los mensajes son respaldos
-    const conversationContact = currentDirectConversations?.find(
-        (conversation) => String(conversation.contact?._id) === String(user_id)
-    )?.contact;
-
     const receiverMember = currentWorkspaceMembers?.find(
-        (member) => String(member.id_user?._id) === String(user_id)
+        (member) => member.id_user?._id === user_id
     );
-
-    const messageContact =
-        currentDirectMessages?.find(
-            (msg) => String(msg.id_receiver?._id) === String(user_id)
-        )?.id_receiver ||
-        currentDirectMessages?.find(
-            (msg) => String(msg.id_sender?._id) === String(user_id)
-        )?.id_sender;
 
     const receiverName = capitalizeFirstLetter(
-        conversationContact?.userName ||
-            receiverMember?.id_user?.userName ||
-            messageContact?.userName ||
-            "Usuario"
+        receiverMember?.id_user?.userName || "Usuario"
     );
-    const receiverEmail =
-        conversationContact?.email ||
-        receiverMember?.id_user?.email ||
-        messageContact?.email ||
-        "";
+    const receiverEmail = receiverMember?.id_user?.email || "";
 
     useEffect(() => {
         if (create_direct_message_response?.data?.newDirectMessage) {
